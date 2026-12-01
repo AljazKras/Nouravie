@@ -1,0 +1,38 @@
+/* ---- phone-first layout ---- */
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+.top{padding-top:env(safe-area-inset-top)}
+.topin{max-width:600px;padding:10px 16px}
+.brand img{width:36px;height:36px}.brand b{font-size:23px}
+main{max-width:600px;padding:18px 14px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:32px}h2{font-size:24px}
+.hero{gap:12px;margin-bottom:14px}.hero p{font-size:15px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--deep);justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));margin:0;z-index:30}
+.tab{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;justify-content:center}
+.tab[aria-selected=true]{background:rgba(250,241,228,.16);color:var(--cream)}
+#postBtn{margin-left:auto;border:0;border-radius:999px;background:var(--terra);color:#fff;font-weight:600;min-height:40px;padding:6px 16px 6px 12px;display:flex;align-items:center;gap:6px}#postBtn svg{width:18px;height:18px}
+.grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.card{flex-direction:row;border-radius:18px}
+.card:hover{transform:none}
+.card .thumb{width:118px;flex:none;aspect-ratio:auto;min-height:118px}
+.card .thumb svg{width:88%}
+.card .grade{top:6px;left:6px;font-size:12px;padding:2px 8px 2px 2px}.card .grade i{width:22px;height:22px;font-size:13px}
+.card .vid{top:auto;bottom:6px;right:6px}
+.cbody{padding:12px 12px 8px;gap:4px}
+.cbody h3{font-size:17px}
+.meta{gap:8px;font-size:12px}
+.foot{padding-top:2px}
+.reels{height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:none;margin:0 -14px;border-radius:0}
+.rnav{display:none}
+.ov{padding:0;align-items:flex-end}
+.sheet{border-radius:24px 24px 0 0;max-height:94dvh;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom)}
+.dhead,.dbody{grid-template-columns:minmax(0,1fr)}
+.dhead{grid-template-columns:110px minmax(0,1fr)!important;gap:14px;align-items:start;padding:54px 16px 18px}.dhead .pl{max-width:110px}.dhead h2{font-size:22px}.dhead p{font-size:14px}
+.dbody{padding:18px;gap:22px}
+.form{padding:52px 16px 22px}
+.fam{grid-template-columns:minmax(0,1fr);gap:12px}
+.days{width:100%;justify-content:space-between}
+.meals{padding:14px}
+.toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+.formula{padding:18px}
+@media(prefers-reduced-motion:reduce){.reel .plate{animation:none}.card{transition:none}}

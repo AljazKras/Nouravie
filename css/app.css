@@ -1,0 +1,244 @@
+/* VOICE: warm, practical family kitchen; calm and trustworthy, never preachy.
+   IDEA: a shared family recipe box: plates seen from above, each scored like a nutrition label.
+   PICTURE: every recipe is a generated plate whose dots are its ingredients, coloured by food.
+   COLOUR and TYPE: Nouravie forest green, cream and terracotta; League Spartan heads, Poppins text, Fraunces wordmark.
+   LAYOUT: green header with tabs, content on cream; tabs become a bottom bar on phones. */
+:root{color-scheme:light dark;
+ --deep:#004a2c;--mid:#1f7a56;--soft:light-dark(#e6efe8,#173a2a);--cream:#faf1e4;--terra:#d4824f;
+ --bg:light-dark(#faf1e4,#0b1d15);--card:light-dark(#fffdf8,#12291e);--ink:light-dark(#11261b,#f3ead9);
+ --mute:light-dark(#5b6b61,#a9b8ad);--line:light-dark(#e6dccb,#244234);--hi:light-dark(#004a2c,#7fd1a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"League Spartan",Poppins,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px}h3{font-size:19px;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+.top{background:var(--deep);color:var(--cream);position:sticky;top:0;z-index:20}
+.topin{max-width:1240px;margin:auto;display:flex;align-items:center;gap:18px;padding:10px max(4vw,14px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand img{width:42px;height:42px}
+.brand b{font:600 26px/1 Fraunces,Georgia,serif;letter-spacing:.2px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{background:none;border:0;color:#d9e8dd;padding:10px 14px;border-radius:999px;display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}
+.tab svg{width:20px;height:20px}
+.tab[aria-selected=true]{background:var(--cream);color:var(--deep)}
+main{max-width:1240px;margin:auto;padding:24px max(4vw,14px) 110px}
+.view{display:none}.view.on{display:block}
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.hero p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.btn{border:0;border-radius:999px;padding:11px 20px;min-height:44px;font-weight:600;display:inline-flex;gap:8px;align-items:center;background:var(--terra);color:#fff}
+.btn.g{background:var(--mid)}.btn.o{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn svg{width:18px;height:18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.search{flex:1 1 220px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:10px 16px;font-size:16px;min-height:44px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;min-height:40px;font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--cream)}
+select{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;min-height:44px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--mid);display:grid;place-items:center;overflow:hidden}
+.thumb svg{width:78%;height:auto}.thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
+.grade{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;background:var(--cream);color:#11261b;border-radius:999px;padding:4px 10px 4px 4px;font-weight:600;font-size:14px}
+.grade i{font:700 15px/1 "League Spartan",Poppins,sans-serif;color:#fff;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.vid{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
+.cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.meta{display:flex;gap:12px;color:var(--mute);font-size:13px;flex-wrap:wrap}
+.meta span{white-space:nowrap}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px}
+.by{font-size:13px;color:var(--mute)}
+.like{border:0;background:none;display:flex;gap:6px;align-items:center;font-weight:600;min-height:40px;padding:4px 8px;border-radius:999px;color:var(--ink)}
+.like svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.like.on{color:#d0473a}.like.on svg{fill:currentColor}
+.empty{padding:40px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:22px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+/* reels */
+.reels{height:calc(100dvh - 190px);min-height:460px;max-width:440px;margin:auto;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:26px;background:#071a11}
+.reel{position:relative;height:100%;scroll-snap-align:start;overflow:hidden;color:#fff;display:grid;place-items:center;cursor:pointer}
+.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel .plate{width:82%;animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reel .shade{position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.75))}
+.reel .cap{position:absolute;left:18px;right:78px;bottom:22px;display:flex;flex-direction:column;gap:6px}
+.reel .cap h3{font-size:24px}
+.reel .step{font-size:15px;min-height:3.1em;transition:opacity .4s}
+.reel .side{position:absolute;right:12px;bottom:26px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.reel .side button{background:rgba(255,255,255,.16);border:0;color:#fff;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+.reel .side .like{flex-direction:column;gap:0;width:auto;height:auto;background:none;color:#fff}
+.reel .side .like.on{color:#ff6b5e}
+.reel .open{background:var(--terra)!important}
+.reel .open svg{width:22px;height:22px}
+.reel .grade{top:16px;left:16px}
+.rnav{display:flex;justify-content:center;gap:10px;margin-top:12px}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(5,20,13,.6);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:4vh 12px}
+.ov.on{display:flex}
+.sheet{background:var(--bg);border-radius:26px;width:min(860px,100%);overflow:hidden;position:relative}
+.x{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:var(--cream);color:#11261b;font-size:22px}
+.dhead{background:var(--mid);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;padding:28px;color:var(--cream)}
+.dhead .pl{max-width:300px;justify-self:center;width:100%}
+.dhead video,.dhead img{width:100%;border-radius:18px;max-height:420px;object-fit:cover}
+.dhead p{margin:8px 0 0;opacity:.9}
+.dbody{padding:24px 28px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.sec h3{margin-bottom:10px}
+.ings{list-style:none;margin:0;padding:0}
+.ings li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ings .g{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;border:1px solid rgba(0,0,0,.15);vertical-align:middle}
+.mini{font:600 12px/1 "League Spartan",Poppins,sans-serif;padding:3px 6px;border-radius:6px;color:#fff;margin-left:6px}
+ol.steps{padding-left:20px;margin:0}ol.steps li{margin-bottom:8px}
+.score{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.sbig{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.sbig i{font:700 34px/1 "League Spartan",Poppins,sans-serif;color:#fff;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-style:normal}
+.sbig b{font:700 30px/1 "League Spartan"}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.row .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.track span{display:block;height:100%;border-radius:99px;background:var(--mid)}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.kcal{font:700 28px/1 "League Spartan"}
+.srv{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.srv button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* forms */
+.form{padding:28px;display:grid;gap:16px}
+.form label{display:grid;gap:6px;font-weight:500;font-size:14px}
+.form input,.form textarea,.form select{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;margin-bottom:8px}
+.irow button{border:0;background:var(--soft);border-radius:12px}
+.live{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.live i{font:700 22px/1 "League Spartan",Poppins,sans-serif;color:#fff;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal}
+/* family */
+.days{display:flex;align-items:center;gap:8px}
+.days button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:18px}
+.days b{min-width:10.5em;text-align:center}
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.mem{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.mhead{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px}
+.mhead small{color:var(--mute);display:block}
+.ring{--p:0;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--terra) calc(var(--p)*1%),var(--soft) 0);display:grid;place-items:center;flex:none}
+.ring div{width:74px;height:74px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.1}
+.ring b{font:700 20px/1 "League Spartan",Poppins,sans-serif;display:block}
+.edit{border:0;background:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;min-height:36px}
+.meals{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:18px}
+.meal{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.meal:last-child{border-bottom:0}
+.meal small{color:var(--mute)}
+.meal button{border:0;background:none;color:var(--mute);min-width:44px;min-height:44px;font-size:20px}
+.tips{display:grid;gap:8px;margin-top:10px}
+.tip{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:14px}
+.tip a{color:var(--hi);font-weight:600;cursor:pointer;text-decoration:underline}
+.eat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:18px}
+.step span{min-width:3em;text-align:center;font-variant-numeric:tabular-nums}
+/* scores */
+.formula{background:var(--deep);color:var(--cream);border-radius:22px;padding:24px;display:grid;gap:10px;margin-bottom:22px}
+.formula code{font:600 clamp(15px,2.4vw,20px)/1.4 Poppins;overflow-wrap:anywhere}
+.formula p{margin:0;opacity:.88;font-size:15px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:18px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{background:var(--soft);font-weight:600}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--deep);color:var(--cream);padding:12px 20px;border-radius:16px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(max-width:720px){
+ .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--deep);justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));margin:0}
+ .tab{flex-direction:column;gap:2px;font-size:12px;padding:6px 10px}
+ .dhead,.dbody{grid-template-columns:minmax(0,1fr)}
+ .dhead{padding:56px 20px 22px}.dbody{padding:20px}
+ .reels{height:calc(100dvh - 230px)}
+ .form{padding:56px 18px 22px}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.stack td:empty{display:none}}
+
+
+.mchip{display:inline-flex;align-items:center;gap:8px}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 "League Spartan",Poppins,sans-serif;color:#fff;background:var(--mid)}
+.chip[aria-pressed=true] .av{background:var(--terra)}
+.solo .ring{width:132px;height:132px}.solo .ring div{width:104px;height:104px;font-size:13px}.solo .ring b{font-size:28px}
+.solo .row{grid-template-columns:6.5em minmax(0,1fr) 5.8em}
+.solo h4{margin:18px 0 6px;font:600 16px/1.2 "League Spartan",Poppins,sans-serif}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:130px;margin-top:6px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:11px;color:var(--mute)}
+.week span.b{width:100%;max-width:30px;border-radius:8px 8px 3px 3px;background:var(--mid);min-height:3px}
+.week .cur span.b{background:var(--terra)}.week .cur{color:var(--ink);font-weight:600}
+.goal{position:relative}.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat3 div{background:var(--soft);border-radius:14px;padding:10px;text-align:center;font-size:12px;color:var(--mute)}
+.stat3 b{display:block;font:700 20px/1.1 "League Spartan",Poppins,sans-serif;color:var(--ink)}
+
+.fabB{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:25;width:58px;height:58px;border-radius:50%;border:0;background:var(--deep);color:var(--cream);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.fabB svg{width:26px;height:26px}
+.fabB span{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;border-radius:12px;background:var(--terra);color:#fff;font:600 13px/24px Poppins,sans-serif;padding:0 6px}
+.fabB span[data-n="0"]{display:none}
+.bk{border:0;background:var(--soft);color:var(--hi);border-radius:999px;min-height:40px;min-width:40px;padding:4px 10px;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600}
+.bk svg{width:18px;height:18px}
+.bk.in{background:var(--mid);color:#fff}
+.ingp{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ings li{align-items:center}
+.ings .gb{display:flex;align-items:center;gap:8px}
+.chk{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.chk input{width:26px;height:26px;accent-color:var(--mid);margin:auto}
+.chk .g,.fr .g{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.chk button,.fr button{border:0;background:none;color:var(--mute);min-width:40px;min-height:40px;font-size:18px;border-radius:50%}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;align-items:center;gap:2px;padding:6px 0;border-bottom:1px solid var(--line)}
+.fr small{display:block;color:var(--mute);font-size:12px}
+.grp{font:600 13px/1 Poppins;color:var(--mute);margin:14px 0 2px;text-transform:none}
+.cookr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.cookr:last-child{border-bottom:0}
+.cookr .pl{width:64px;height:64px}
+.cov{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0 4px}.cov span{display:block;height:100%;background:var(--terra)}
+.form label.chkrow,.chkrow{display:flex;grid-template-columns:none;gap:10px;align-items:center;font-size:15px}.chkrow input{width:22px;height:22px;accent-color:var(--mid)}
+@media(max-width:600px){.dhead{grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start;padding:54px 16px 18px}.dhead .pl{max-width:110px}.dhead h2{font-size:22px}.dhead p{font-size:14px}.dhead .acts{margin-top:10px}.dhead .acts .btn{padding:9px 14px}}
+
+#likedBtn[aria-pressed=true]{background:#d0473a;border-color:#d0473a;color:#fff}
+#likedBtn[aria-pressed=true] svg{fill:currentColor}
+.per{display:flex;gap:6px;overflow-x:auto;margin:4px 0 8px}.per .chip{min-height:36px;padding:5px 12px;font-size:13px}
+.week span:first-child{font-size:10px}
+.picks{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.pick{flex:none;display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px 5px 6px;min-height:40px;font-size:13px;font-weight:500;max-width:220px}
+.pick .av{background:#d0473a;width:22px;height:22px}.pick .av svg{width:13px;height:13px;fill:#fff}
+.pick[aria-pressed=true]{border-color:var(--mid);background:var(--soft)}
+.pick b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.opt{border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+details.opt summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details.opt[open]{padding-bottom:14px}details.opt .two{margin-top:6px}
+
+#cats{flex-wrap:nowrap;overflow:visible;gap:4px;margin-bottom:16px}
+#cats .chip{flex:1 1 auto;padding:6px 2px;font-size:12.5px;min-height:38px;text-align:center}
+@media(max-width:370px){#cats .chip{font-size:11px;padding:6px 1px}}
+.tab{font-size:11px!important;padding:6px 2px!important}
+.fsum{background:var(--deep);color:var(--cream);border-radius:22px;padding:18px;cursor:pointer}
+.fsum .ring{background:conic-gradient(var(--terra) calc(var(--p)*1%),rgba(255,255,255,.15) 0)}.fsum .ring div{background:var(--deep)}
+.fsum small,.fsum .by{color:#cfe0d5}
+.fsum .stat3 div{background:rgba(255,255,255,.1);color:#cfe0d5}.fsum .stat3 b{color:var(--cream)}
+.fsum .track{background:rgba(255,255,255,.15)}.fsum .track span{background:#7fd1a6}
+.fsum h4{color:var(--cream)}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;margin-top:14px}
+.strip div{text-align:center;font-size:12px}
+.strip .av{width:40px;height:40px;margin:0 auto 4px;font-size:17px;background:var(--mid)}
+.strip .mt{height:5px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:3px}.strip .mt span{display:block;height:100%;background:var(--terra)}
+.seeall{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);font-weight:600}
+.back{border:0;background:none;color:var(--hi);font-weight:600;min-height:40px;padding:0;margin-bottom:-4px;justify-self:start;text-align:left;font-size:15px}
+/* profile */
+.ph{display:grid;grid-template-columns:86px minmax(0,1fr);gap:18px;align-items:center}
+.pav{width:86px;height:86px;border-radius:50%;background:var(--mid);color:#fff;display:grid;place-items:center;font:700 34px/1 "League Spartan",Poppins,sans-serif;overflow:hidden;border:3px solid var(--terra)}
+.pav img{width:100%;height:100%;object-fit:cover}
+.pst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:4px}
+.pst b{display:block;font:700 19px/1.1 "League Spartan",Poppins,sans-serif}.pst span{font-size:11.5px;color:var(--mute)}
+.pbio{margin:12px 0 4px;font-size:14px}.pbio b{font-size:16px}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}
+.pbtns .btn{justify-content:center;min-height:40px;padding:8px}
+.ptabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.ptabs button{border:0;background:none;min-height:46px;color:var(--mute);font-weight:600;font-size:13px;border-top:2px solid transparent;margin-top:-1px}
+.ptabs button[aria-pressed=true]{color:var(--ink);border-top-color:var(--ink)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 -14px}
+.pgrid div{aspect-ratio:1;background:var(--mid);display:grid;place-items:center;position:relative;cursor:pointer;overflow:hidden}
+.pgrid svg.pl{width:84%}.pgrid img,.pgrid video{width:100%;height:100%;object-fit:cover}
+.pgrid i{position:absolute;left:6px;bottom:5px;color:#fff;font:600 12px/1 Poppins;font-style:normal;display:flex;gap:3px;align-items:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pgrid i svg{width:13px;height:13px;fill:#fff}
+.pempty{padding:34px 10px;text-align:center;color:var(--mute);grid-column:1/-1;background:none!important;aspect-ratio:auto!important;cursor:default!important}
