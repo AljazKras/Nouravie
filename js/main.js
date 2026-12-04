@@ -15,7 +15,9 @@ function renderAll(){ renderCats(); renderGrid(); renderFamily(); renderFridge()
 const route=()=>show(location.hash.slice(1));
 window.addEventListener('hashchange',route);
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ if(t.dataset.v==='profile'){ ui.pid='me'; if(location.hash==='#profile'){ ui.ptab='posts'; renderProfile(); window.scrollTo({top:0,behavior:'smooth'}); return; } } if(location.hash==='#'+t.dataset.v){ window.scrollTo({top:0,behavior:'smooth'}); return; } location.hash=t.dataset.v; });
-$('#q').oninput=e=>{ ui.q=e.target.value; renderGrid(); };
+let qTimer=null;
+$('#q').oninput=e=>{ ui.q=e.target.value; clearTimeout(qTimer); qTimer=setTimeout(renderGrid,120); };
+$('#q').onsearch=()=>{ clearTimeout(qTimer); renderGrid(); };
 $('#sort').onchange=e=>{ ui.sort=e.target.value; renderGrid(); };
 $('#postBtn').onclick=openCreate;
 $('#setBtn').onclick=()=>openSettings();
@@ -24,7 +26,8 @@ $('#likedBtn').onclick=()=>{ ui.cat = ui.cat==='Liked'?'All':'Liked'; renderCats
 $('#logBtn').onclick=()=>openLog();
 $('#addMem').onclick=()=>openMember('');
 $('#dPrev').onclick=()=>{ ui.day=new Date(ui.day.getTime()-864e5); renderFamily(); };
-$('#dNext').onclick=()=>{ ui.day=new Date(ui.day.getTime()+864e5); renderFamily(); };
+$('#dNext').onclick=()=>{ const n=new Date(ui.day.getTime()+864e5); if(dayKey(n)>dayKey(new Date())){ toast('That day has not happened yet.'); return; } ui.day=n; renderFamily(); };
+$('#dToday').onclick=()=>{ ui.day=new Date(); renderFamily(); };
 $('#rPrev').onclick=()=>reelStep(-1); $('#rNext').onclick=()=>reelStep(1);
 $('#reels').addEventListener('keydown',e=>{ if(e.key==='ArrowDown'||e.key==='ArrowRight'){ e.preventDefault(); reelStep(1); } if(e.key==='ArrowUp'||e.key==='ArrowLeft'){ e.preventDefault(); reelStep(-1); } });
 $('#ov').addEventListener('click',e=>{ if(e.target.id==='ov') closeModal(); });
@@ -32,9 +35,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#ov').classList
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-prof],[data-back],[data-seecomm],[data-follow],[data-seg],[data-plike],[data-delpost],[data-mpost],[data-ate],#cMeal,#cRecipe,[data-thm],#setProf,#setFam,#expData,#resetAll,[data-ptab],#editProf,#shareProf,[data-per],[data-pick],[data-addall],[data-addi],[data-addmiss],[data-unb],[data-fr],[data-frx],#buyAll,#clearB,#basketBtn,#openBasket2,.cookr,[data-mem]:not(.mem *),[data-like],[data-open],[data-close],[data-c],[data-log],[data-srv],[data-del],[data-rm],[data-p],[data-rme],[data-em],#addI,#rmMem,a[data-r],.card,.reel'); if(!t) return;
   if(t.dataset.like){ e.stopPropagation(); toggleLike(t.dataset.like); const open=$('#sheet .dhead'); if(open){ setTimeout(()=>{ const b=document.querySelector('#sheet [data-like]'); if(b){ b.classList.toggle('on',myLikes().includes(t.dataset.like)); b.innerHTML=ICON_HEART+likeCount(t.dataset.like); } },0); } return; }
-  if(t.dataset.addall){ e.stopPropagation(); const r=allRecipes().find(x=>x.id===t.dataset.addall); const f=+t.dataset.f||1; const n=addToBasket(r.items.map(i=>({id:i.id,g:Math.round(i.g*f)}))); toast(n+' ingredients added to your basket.'); if(t.closest('#sheet')) openRecipe(r.id, Math.round(r.servings*f)); return; }
+  if(t.dataset.addall){ e.stopPropagation(); const r=recipeById(t.dataset.addall); if(!r) return; const f=+t.dataset.f||1; const n=addToBasket(r.items.map(i=>({id:i.id,g:Math.round(i.g*f)}))); toast(n+' ingredients added to your basket.'); if(t.closest('#sheet')) openRecipe(r.id, Math.round(r.servings*f)); return; }
   if(t.dataset.addi){ const id=t.dataset.addi; if(inBasket(id)){ tracker.basket=B().filter(b=>b.id!==id); t.classList.remove('in'); saveTracker(); renderBasketCount(); } else { addToBasket([{id,g:+t.dataset.g}]); t.classList.add('in'); } return; }
-  if(t.dataset.addmiss){ e.stopPropagation(); const r=allRecipes().find(x=>x.id===t.dataset.addmiss); addToBasket(coverage(r).miss); toast('Missing ingredients added to your basket.'); return; }
+  if(t.dataset.addmiss){ e.stopPropagation(); const r=recipeById(t.dataset.addmiss); if(!r) return; addToBasket(coverage(r).miss); toast('Missing ingredients added to your basket.'); return; }
   if(t.dataset.unb){ e.preventDefault(); tracker.basket=B().filter(b=>b.id!==t.dataset.unb); saveTracker(); renderBasketCount(); openBasket(); return; }
   if(t.id==='buyAll'){ [...B()].forEach(b=>buy(b.id)); saveTracker(); renderBasketCount(); renderFridge(); closeModal(); toast('Everything moved to your fridge.'); return; }
   if(t.id==='clearB'){ tracker.basket=[]; saveTracker(); renderBasketCount(); openBasket(); return; }
@@ -57,7 +60,7 @@ document.addEventListener('click',e=>{
   if(t.id==='setProf'){ openProfileEdit(); return; }
   if(t.id==='setFam'){ closeModal(); ui.mem='all'; location.hash='family'; renderFamily(); return; }
   if(t.id==='expData'){ const blob=new Blob([JSON.stringify(tracker)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='nouravie-backup-'+dayKey(new Date())+'.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
-  if(t.id==='resetAll'){ if(t.textContent==='Confirm'){ try{ localStorage.removeItem('nv-local'); }catch(err){} local={}; tracker=defaultTracker(); tracker.basket=[]; tracker.fridge={}; applyTheme(); saveTracker(); closeModal(); renderAll(); renderBasketCount(); toast('Everything was reset.'); } else openSettings(true); return; }
+  if(t.id==='resetAll'){ if(t.textContent==='Confirm'){ try{ localStorage.removeItem('nv-local'); }catch(err){} local={}; invalidate(); tracker=defaultTracker(); tracker.basket=[]; tracker.fridge={}; applyTheme(); saveTracker(); closeModal(); renderAll(); renderBasketCount(); toast('Everything was reset.'); } else openSettings(true); return; }
   if(t.dataset.ptab){ ui.ptab=t.dataset.ptab; renderProfile(); return; }
   if(t.id==='editProf'){ openProfileEdit(); return; }
   if(t.id==='shareProf'){ const url=location.href.split('#')[0]; const P=PR(); try{ (navigator.share? navigator.share({title:(P.name||'My')+' on Nouravie',url}) : navigator.clipboard.writeText(url).then(()=>toast('Link copied.'))).catch(()=>{}); }catch(e){} return; }
@@ -69,7 +72,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.c){ ui.cat=t.dataset.c; renderCats(); renderGrid(); return; }
   if(t.dataset.log){ openLog(t.dataset.log); return; }
   if(t.dataset.srv){ openRecipe(t.dataset.srv,+t.dataset.n); return; }
-  if(t.dataset.del){ deleteRecipe(t.dataset.del); return; }
+  if(t.dataset.del){ if(t.dataset.armed){ deleteRecipe(t.dataset.del); } else { t.dataset.armed='1'; const was=t.textContent; t.textContent='Tap again to delete'; t.classList.add('arm');
+      setTimeout(()=>{ if(t.isConnected&&t.dataset.armed){ delete t.dataset.armed; t.textContent=was; t.classList.remove('arm'); } },4000); } return; }
   if(t.dataset.rm){ draft.items.splice(+t.dataset.rm,1); if(!draft.items.length) draft.items.push({id:'',g:''}); drawRows(); return; }
   if(t.id==='addI'){ draft.items.push({id:'',g:''}); drawRows(); return; }
   if(t.dataset.p){ const s=$('#p-'+t.dataset.p); s.textContent=Math.max(0,Math.min(4,+s.textContent+ +t.dataset.d)); return; }
@@ -94,7 +98,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='prf'){ (async()=>{ const fd=new FormData(f), P=PR(); P.name=fd.get('name').trim(); P.bio=fd.get('bio').trim(); if(fd.get('rmphoto')) P.photo='';
     const ph=fd.get('photo'); if(ph&&ph.size){ try{ P.photo=await shrink(ph); }catch(e){ toast('Could not read that photo.'); } }
     saveTracker(); closeModal(); renderProfile(); })(); }
-  if(f.id==='lf'){ const fd=new FormData(f); const r=allRecipes().find(x=>x.id===fd.get('rid')); const eaters={};
+  if(f.id==='lf'){ const fd=new FormData(f); const r=recipeById(fd.get('rid')); if(!r){ toast('Pick a recipe first.'); return; } const eaters={};
     tracker.members.forEach(m=>{ const p=+$('#p-'+m.id).textContent; if(p>0) eaters[m.id]=p; });
     if(!Object.keys(eaters).length){ toast('Give at least one person a portion.'); return; }
     if(fd.get('usefr')) for(const i of r.items){ const f=FR()[i.id]; if(f){ f.g=Math.max(0,f.g-i.g); if(!f.g) delete FR()[i.id]; } }
@@ -126,7 +130,7 @@ applyTheme(); renderAll(); renderBasketCount(); route();
   if(users){ uid = await users.id(); const c = await users.can('data.write'); canWrite = c===null ? null : c; }
   if(!db) return;
   const timer=setTimeout(()=>toast('Shared recipes can’t be reached yet.'),10000);
-  db.collection('recipes').onSnapshot(s=>{ clearTimeout(timer); community={}; s.docs.forEach(d=>{ const v=d.data(); if(Array.isArray(v?.list)) community[d.id]=v.list.slice(0,200); }); scoreCache.clear(); renderAll(); }, ()=>clearTimeout(timer));
-  db.collection('likes').onSnapshot(s=>{ likesByUser={}; s.docs.forEach(d=>{ const v=d.data(); if(Array.isArray(v?.ids)) likesByUser[d.id]=v.ids.map(String); }); renderAll(); }, ()=>{});
+  db.collection('recipes').onSnapshot(s=>{ clearTimeout(timer); community={}; s.docs.forEach(d=>{ const v=d.data(); if(Array.isArray(v?.list)) community[d.id]=v.list.slice(0,200); }); invalidate('recipes'); renderAll(); }, ()=>clearTimeout(timer));
+  db.collection('likes').onSnapshot(s=>{ likesByUser={}; s.docs.forEach(d=>{ const v=d.data(); if(Array.isArray(v?.ids)) likesByUser[d.id]=v.ids.map(String); }); invalidate('likes'); renderAll(); }, ()=>{});
   if(uid){ try{ const d=await db.doc('data/users/'+uid+'/tracker').get(); if(d.exists){ const v=d.data(); if(Array.isArray(v.members)) { tracker={members:v.members, log:v.log||{}, basket:v.basket||[], fridge:v.fridge||{}, profile:v.profile||{}, posts:v.posts||[], postLikes:v.postLikes||[], following:v.following||[], settings:v.settings||undefined}; renderBasketCount(); renderFridge(); renderFamily(); } } else saveTracker(); }catch(e){} }
 })();

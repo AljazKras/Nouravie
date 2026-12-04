@@ -11,7 +11,7 @@ function renderProfile(){
   const tabs = me ? [['posts','Recipes'],['meals','Meals'],['liked','Liked'],['cooked','Cooked']] : [['posts','Recipes'],['meals','Meals'],...(P.members.length?[['family','Family']]:[])];
   if(!tabs.some(t=>t[0]===ui.ptab)) ui.ptab='posts';
   const tile = r => { const v=mediaUrl(r.video), im=mediaUrl(r.image); return `<div data-open="${esc(r.id)}">${v?`<video src="${v}" muted playsinline preload="metadata"></video>`:im?`<img src="${im}" alt="">`:plate(r)}<i>${ui.ptab==='cooked'?'×'+cc[r.id]:ICON_HEART+likeCount(r.id)}</i></div>`; };
-  const mtile = x => { const r=x.rid&&allRecipes().find(y=>y.id===x.rid); const ph=typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:''; return `<div data-mpost="${esc(x.id)}">${ph?`<img src="${ph}" alt="">`:r?plate(r):`<span style="color:#faf1e4;font-size:12px;padding:10px;text-align:center">${esc(x.text.slice(0,60))}</span>`}<i>${ICON_HEART}${postLikes(x)}</i></div>`; };
+  const mtile = x => { const r=x.rid&&recipeById(x.rid); const ph=typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:''; return `<div data-mpost="${esc(x.id)}">${ph?`<img src="${ph}" alt="">`:r?plate(r):`<span style="color:#faf1e4;font-size:12px;padding:10px;text-align:center">${esc(x.text.slice(0,60))}</span>`}<i>${ICON_HEART}${postLikes(x)}</i></div>`; };
   let body;
   if(ui.ptab==='family') body=`<div class="meals" style="margin:14px 0">${treeHTML(P.members,{})}<p class="by" style="text-align:center;margin:0">${P.members.map(m=>esc(m.name)).join(' · ')}</p></div>`;
   else { const list = ui.ptab==='posts'?recs.map(tile) : ui.ptab==='meals'?posts.map(mtile) : ui.ptab==='liked'?liked.map(tile) : cooked.map(tile);

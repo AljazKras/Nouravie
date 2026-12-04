@@ -9,6 +9,7 @@
  --mute:light-dark(#5b6b61,#a9b8ad);--line:light-dark(#e6dccb,#244234);--hi:light-dark(#004a2c,#7fd1a6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"League Spartan",Poppins,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px}h3{font-size:19px;line-height:1.2}
@@ -209,8 +210,10 @@ details.opt summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;
 details.opt[open]{padding-bottom:14px}details.opt .two{margin-top:6px}
 
 #cats{flex-wrap:nowrap;overflow:visible;gap:4px;margin-bottom:16px}
-#cats .chip{flex:1 1 auto;padding:6px 2px;font-size:12.5px;min-height:38px;text-align:center}
-@media(max-width:370px){#cats .chip{font-size:11px;padding:6px 1px}}
+/* The category row scrolls sideways: it holds more chips than fit on a phone. */
+#cats{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding-bottom:4px;margin-bottom:2px}
+#cats .chip{flex:0 0 auto;padding:6px 13px;font-size:13.5px;min-height:38px;text-align:center}
+@media(max-width:370px){#cats .chip{font-size:12.5px;padding:6px 11px}}
 .tab{font-size:11px!important;padding:6px 2px!important}
 .fsum{background:var(--deep);color:var(--cream);border-radius:22px;padding:18px;cursor:pointer}
 .fsum .ring{background:conic-gradient(var(--terra) calc(var(--p)*1%),rgba(255,255,255,.15) 0)}.fsum .ring div{background:var(--deep)}
@@ -242,3 +245,16 @@ details.opt[open]{padding-bottom:14px}details.opt .two{margin-top:6px}
 .pgrid i{position:absolute;left:6px;bottom:5px;color:#fff;font:600 12px/1 Poppins;font-style:normal;display:flex;gap:3px;align-items:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .pgrid i svg{width:13px;height:13px;fill:#fff}
 .pempty{padding:34px 10px;text-align:center;color:var(--mute);grid-column:1/-1;background:none!important;aspect-ratio:auto!important;cursor:default!important}
+
+/* ---- added in the v7 pass ---- */
+.arm{background:#c4483a!important;border-color:#c4483a!important;color:#fff!important}
+.src{margin:16px 0 0;padding:10px 14px;background:var(--soft);border-radius:14px;font-size:14px;line-height:1.5}
+.src b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.src span{font-weight:600;color:var(--hi)}
+.days .today{min-height:38px;padding:4px 14px;font-size:14px;margin-left:6px}
+.days button[disabled]{opacity:.4}
+.usefirst:empty{display:none}
+.usefirst{margin:0 0 10px;padding:8px 12px;background:var(--soft);border-radius:12px;font-weight:500}
+.fr.ageing small{color:var(--terra)}
+.fr.old small{color:#c4483a;font-weight:600}
+.cook-more{margin-top:10px}

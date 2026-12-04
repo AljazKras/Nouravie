@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#004a2c">
+<meta name="description" content="Nouravie Family Kitchen: a shared family recipe box with nutrition scores, a shopping basket and fridge, and per-person nutrition tracking on a growing family tree.">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,6 +14,7 @@
 <link rel="icon" href="assets/icon-192.png">
 <title>Nouravie Family Kitchen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=League+Spartan:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/social.css">
@@ -22,51 +25,52 @@
 <header class="top"><div class="topin">
  <a class="brand" href="#family"><img src="assets/logo-mark.png" alt=""><b>Nouravie</b></a>
  <nav class="tabs" role="tablist">
-  <button class="tab" role="tab" data-v="family"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M14 20c0-3 1.5-5 3-5s4 1.6 4 5"/></svg>Family</button>
-  <button class="tab" role="tab" data-v="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg>Recipes</button>
-  <button class="tab" role="tab" data-v="fridge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M5 10h14M9 5.5v2M9 13v3"/></svg>Fridge</button>
-  <button class="tab" role="tab" data-v="reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>Foodies</button>
-  <button class="tab" role="tab" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</button>
+  <button class="tab" role="tab" id="tab-family" aria-controls="v-family" data-v="family"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M14 20c0-3 1.5-5 3-5s4 1.6 4 5"/></svg>Family</button>
+  <button class="tab" role="tab" id="tab-recipes" aria-controls="v-recipes" data-v="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg>Recipes</button>
+  <button class="tab" role="tab" id="tab-fridge" aria-controls="v-fridge" data-v="fridge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M5 10h14M9 5.5v2M9 13v3"/></svg>Fridge</button>
+  <button class="tab" role="tab" id="tab-reels" aria-controls="v-reels" data-v="reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>Foodies</button>
+  <button class="tab" role="tab" id="tab-profile" aria-controls="v-profile" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profile</button>
  </nav>
  <button class="hset" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
  <button class="hpost" id="postBtn" aria-label="Post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>Post</button>
 </div></header>
 <main>
- <section class="view" id="v-recipes">
+ <section class="view" id="v-recipes" role="tabpanel" aria-labelledby="tab-recipes" tabindex="-1">
   <div class="hero"><div><h1 id="recH">Family recipe box</h1><p>Every recipe gets a nutrition score from its ingredients. Like the ones your family loves, post your own, and log what everyone ate.</p></div>
    <button class="btn o" id="likedBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.3-9.4C1.5 8.3 3.6 5 7 5c2 0 3.3 1 5 3 1.7-2 3-3 5-3 3.4 0 5.5 3.3 4.3 6.6C19.5 16.4 12 21 12 21z"/></svg>Liked <span id="likedN">0</span></button>
    </div>
-  <div class="bar"><input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search">
-   <select id="sort" aria-label="Sort"><option value="score">Best score</option><option value="likes">Most liked</option><option value="new">Newest</option><option value="time">Quickest</option></select></div>
+  <div class="bar"><input class="search" id="q" type="search" placeholder="Search recipes, ingredients or categories" aria-label="Search recipes" autocomplete="off" enterkeyhint="search">
+   <select id="sort" aria-label="Sort"><option value="score">Best score</option><option value="likes">Most liked</option><option value="new">Newest</option><option value="time">Quickest</option><option value="light">Lightest</option></select></div>
   <div class="chips" id="cats"></div>
+  <p class="by" id="resN" aria-live="polite" style="margin:-6px 0 12px"></p>
   <div class="grid" id="grid"></div>
   <button class="fabB" id="basketBtn" aria-label="Shopping basket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9h18l-2 11H5zM8 9l4-6 4 6"/></svg><span id="bCount">0</span></button>
   <p class="note">Starter recipes and nutrient values are approximate demo data (per-100 g averages).</p>
  </section>
- <section class="view" id="v-reels">
+ <section class="view" id="v-reels" role="tabpanel" aria-labelledby="tab-reels" tabindex="-1">
   <div class="seg" id="fseg"><button data-seg="reels">Foodies</button><button data-seg="meals">Meals</button><button data-seg="community">Community</button></div>
   <div id="segReels"><div class="reels" id="reels" tabindex="0" aria-label="Recipe reels"></div>
   <div class="rnav"><button class="btn o" id="rPrev">Previous</button><button class="btn o" id="rNext">Next</button></div></div>
   <div id="segMeals"><button class="btn" id="shareMeal" style="width:100%;justify-content:center;margin-bottom:14px">Share what you ate</button><div id="feed"></div></div>
   <div id="segComm"><div class="hero" style="margin-bottom:6px"><div><h2>Your community</h2><p>Tap a family to see their tree, recipes and meals.</p></div></div><div class="bubs" id="bubs"></div><p class="note" id="commNote"></p></div>
  </section>
- <section class="view" id="v-family">
+ <section class="view" id="v-family" role="tabpanel" aria-labelledby="tab-family" tabindex="-1">
   <div class="hero"><div><h1>Family</h1><p>Calories, macros and micronutrients for each family member, estimated from the recipes you log.</p></div>
-   <div class="days"><button id="dPrev" aria-label="Previous day">‹</button><b id="dLabel"></b><button id="dNext" aria-label="Next day">›</button></div></div>
+   <div class="days"><button id="dPrev" aria-label="Previous day">‹</button><b id="dLabel"></b><button id="dNext" aria-label="Next day">›</button><button class="btn o today" id="dToday" hidden>Today</button></div></div>
   <div class="chips" id="memChips" style="margin-bottom:14px"></div>
   <div class="meals" id="mealsBox"><div class="hero" style="margin:0 0 6px;align-items:center"><h2>Meals</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn o" id="addMem">Add member</button><button class="btn" id="logBtn">Log a meal</button></div></div><div id="meals"></div></div>
   <div class="fam" id="fam"></div>
   <p class="note" id="famNote"></p>
  </section>
- <section class="view" id="v-profile"><div id="prof"></div></section>
- <section class="view" id="v-fridge">
+ <section class="view" id="v-profile" role="tabpanel" aria-labelledby="tab-profile" tabindex="-1"><div id="prof"></div></section>
+ <section class="view" id="v-fridge" role="tabpanel" aria-labelledby="tab-fridge" tabindex="-1">
   <div class="hero"><div><h1>Fridge</h1><p>What you have at home. Tick items off your basket and they land here.</p></div></div>
-  <div class="meals"><div class="hero" style="margin:0 0 6px;align-items:center"><h2>In the fridge</h2><button class="btn o" id="openBasket2">Basket</button></div><div id="fridgeList"></div></div>
+  <div class="meals"><div class="hero" style="margin:0 0 6px;align-items:center"><h2>In the fridge</h2><button class="btn o" id="openBasket2">Basket</button></div><p class="by usefirst" id="fridgeNote"></p><div id="fridgeList"></div></div>
   <div class="meals" id="cookBox"><h2 style="margin-bottom:6px">Cook from your fridge</h2><div id="cook"></div></div>
  </section>
 </main>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/core.js"></script>
 <script src="js/demo-data.js"></script>
@@ -81,5 +85,6 @@
 <script src="js/settings.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/main.js"></script>
+<script>if("serviceWorker" in navigator && location.protocol!=="file:") addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

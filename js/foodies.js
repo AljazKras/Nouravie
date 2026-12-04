@@ -1,7 +1,7 @@
 // ---------- reels ----------
 let reelTimer=null;
 function renderReels(){
-  const l=allRecipes().sort((a,b)=>(!!mediaUrl(b.video))-(!!mediaUrl(a.video)) || likeCount(b.id)-likeCount(a.id) || sc(b).R-sc(a).R), mine=myLikes();
+  const l=[...allRecipes()].sort((a,b)=>(!!mediaUrl(b.video))-(!!mediaUrl(a.video)) || likeCount(b.id)-likeCount(a.id) || sc(b).R-sc(a).R), mine=myLikes();
   $('#reels').innerHTML = l.map(r=>{ const v=mediaUrl(r.video); return `<div class="reel" data-r="${esc(r.id)}" style="background:${v?'#000':'radial-gradient(circle at 50% 38%,#2a8a62,#004a2c 70%)'}">
    ${v?`<video src="${v}" muted loop playsinline preload="metadata"></video>`:plate(r).replace('class="pl"','class="pl plate"')}<div class="shade"></div>${badge(r)}
    <div class="cap"><h3>${esc(r.title)}</h3><div class="by" style="color:#e8efe9">${byline(r)} · ${r.mins} min · ${Math.round(sc(r).totals.kcal/r.servings)} kcal</div><div class="step" data-steps="${esc(JSON.stringify(r.steps))}">${esc(r.steps[0]?'1. '+r.steps[0]:r.desc)}</div></div>

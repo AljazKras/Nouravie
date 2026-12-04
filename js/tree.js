@@ -1,8 +1,10 @@
-// ---------- people, avatars, tree ----------
-const SET = () => tracker.settings || (tracker.settings={theme:'auto',demo:true,autoFridge:true});
+// ---------- people, avatars and the family tree ----------
+const SET = () => tracker.settings || (tracker.settings={theme:'auto',demo:true,autoFridge:true,labels:true});
 const FOL = () => tracker.following || (tracker.following=[]);
 const LOGO = () => document.querySelector('.brand img')?.src || '';
 const akey = a => (a===uid||a==='me') ? 'me' : a;
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi, v));
+
 function person(pid){
   if(pid==='me'){ const P=PR(); return {id:'me',name:P.name||'You',bio:P.bio||'',color:'#d4824f',photo:typeof P.photo==='string'&&P.photo.startsWith('data:image/')?P.photo:'',members:tracker.members,followers:0,following:FOL().length}; }
   if(pid==='nouravie') return {id:pid,name:'Nouravie kitchen',bio:'Balanced family recipes from the Nouravie team.',color:'#004a2c',photo:LOGO(),members:[],followers:1240,following:6,official:true};
@@ -11,39 +13,101 @@ function person(pid){
 }
 function avatar(p){ return `<span class="av" style="background:${p.photo&&p.id==='nouravie'?'#004a2c':p.color}">${p.photo?`<img src="${p.photo}" alt="">`:esc((p.name||'?')[0].toUpperCase())}</span>`; }
 function authorChip(r){ const k=akey(r.author), p=person(k); return `<button class="au" data-prof="${esc(k)}">${avatar(p)}<span${k==='me'||DEMO[k]||k==='nouravie'?'':` data-uid="${esc(r.author)}"`}>${esc(k==='me'?'You':p.name)}</span></button>`; }
+
 const GENS=[['ggp','Great-grandparent'],['gp','Grandparent'],['parent','Parent'],['child','Child'],['gc','Grandchild'],['ggc','Great-grandchild']];
 const GI=Object.fromEntries(GENS.map(([k],i)=>[k,i]));
-const genOf=m=> m.gen&&GI[m.gen]!=null ? m.gen : ((m.type==='adult'||m.type==='pregnancy') ? (+m.age>=65?'gp':'parent') : 'child');
-const genLabel=m=>GENS[GI[genOf(m)]][1];
-const LAYOUT={1:[[50,30]],2:[[33,30],[67,30]],3:[[32,26],[68,26],[50,54]],4:[[32,24],[68,24],[27,56],[73,56]],5:[[32,22],[68,22],[20,52],[50,58],[80,52]],6:[[32,20],[68,20],[17,46],[83,46],[36,63],[64,63]]};
-const BIG=[[33,17],[67,17],[15,40],[85,40],[50,38],[27,62],[73,62],[50,68],[10,66],[90,66]];
-const ORDER={adult:0,pregnancy:0,teen:1,child:2,toddler:3};
-function treeHTML(members,{key,mini}={}){
+const genOf = m => m.gen&&GI[m.gen]!=null ? m.gen : ((m.type==='adult'||m.type==='pregnancy') ? (+m.age>=65?'gp':'parent') : 'child');
+const genLabel = m => GENS[GI[genOf(m)]][1];
+// plural label for a tier of the tree ("Parent" -> "Parents", "Grandchild" -> "Grandchildren")
+const genTier = (g,n) => n<2 ? GENS[g][1] : GENS[g][1].replace(/(child|parent)$/i, s => s + (/child$/i.test(s) ? 'ren' : 's'));
+
+/* Rows, oldest generation first. A generation wider than five is split across
+   neighbouring rows so nobody is squeezed off the sides. */
+function treeRows(members){
   const all=members.map((m,i)=>({m,i,g:GI[genOf(m)]}));
-  const gens=[...new Set(all.map(x=>x.g))].sort((a,b)=>a-b);            // oldest generation first = lowest on the tree
-  const rows=[]; gens.forEach(g=>{ const r=all.filter(x=>x.g===g).sort((a,b)=>(+b.m.age||0)-(+a.m.age||0)); for(let j=0;j<r.length;j+=5) rows.push(r.slice(j,j+5)); });
-  const R=Math.max(1,rows.length), STEP=mini?20:25, H=24+STEP*R, ground=H-5, rand=rng(members.map(m=>m.name).join('')+'tree');
-  const topY=ground-16-(R-1)*STEP; const w0=3.2+R*1.1;
-  let canopy='', br='', leaves='', av='';
-  rows.forEach((row,k)=>{
-    const y=ground-16-k*STEP, n=row.length, span=Math.min(80,n===1?0:20*n);
-    const xs = n===1 ? [k===R-1?50:(k%2?70:30)] : row.map((_,j)=>50-span/2+span*j/(n-1));
-    canopy+=`<ellipse cx="50" cy="${y-2}" rx="${Math.max(24,span/2+14)}" ry="${STEP*.62}" />`;
-    row.forEach((x,j)=>{ const px=xs[j], ty=y+9;
-      br+=`<path d="M50 ${ty} Q ${(50+px)/2} ${ty+1} ${px} ${y}" stroke="#a87a4e" stroke-width="${(1.2+ (R-k)*.35).toFixed(2)}" fill="none" stroke-linecap="round"/>`;
-      for(let q=0;q<3;q++){ const t=.3+rand()*.55, lx=50+(px-50)*t+(rand()-.5)*5, ly=ty+(y-ty)*t+(rand()-.5)*5;
-        leaves+=`<path d="M0 0c3-3 8-3 10 0-2 3-7 3-10 0z" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${(rand()*360).toFixed(0)}) scale(${mini?.5:.4})" fill="${q===2?'#d4824f':'#9fd8b5'}"/>`; }
-      const c=PAL[x.i%PAL.length], top=(y/H*100).toFixed(2);
-      if(mini) av+=`<span class="tdot" style="left:${px}%;top:${top}%;--c:${c};width:${Math.max(9,15-R)}%"></span>`;
-      else { const pct=key? Math.min(100,Math.round(100*intake(x.m,key).kcal/(x.m.kcal||2000))) : 0;
-        av+=`<button class="tav${n>=5?' sm':''}" ${x.m.id&&key?`data-mem="${x.m.id}"`:''} style="left:${px}%;top:${top}%;--c:${c};--p:${pct}" title="${esc(genLabel(x.m))}"><span>${esc((x.m.name||'?')[0].toUpperCase())}</span><em>${esc(x.m.name)}</em></button>`; }
-    });
-  });
-  const trunk=`<path d="M${50-w0} ${ground} C ${50-w0*.6} ${ground-8} ${50-1.4} ${topY+14} 48.8 ${topY+6} L 51.2 ${topY+6} C ${50+1.4} ${topY+14} ${50+w0*.6} ${ground-8} ${50+w0} ${ground} Z" fill="#a87a4e"/>`;
-  const roots=R>2?`<path d="M${50-w0} ${ground} q -6 2 -10 1 M${50+w0} ${ground} q 6 2 10 1" stroke="#a87a4e" stroke-width="1.4" fill="none" stroke-linecap="round"/>`:'';
-  const labels = mini ? '' : rows.map((row,k)=>{ const g=GENS[row[0].g][1]; const first=rows.findIndex(r=>r[0].g===row[0].g)===k; return first&&gens.length>1?`<text x="2" y="${(ground-16-k*STEP+1.5).toFixed(1)}" font-size="3.2" fill="currentColor" opacity=".55" font-family="Poppins,sans-serif">${esc(g)}</text>`:''; }).join('');
-  const svg=`<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="${ground}" rx="${26+R*3}" ry="2.6" fill="rgba(0,0,0,.18)"/>
-    <g fill="#3aa877" opacity=".28">${canopy}</g>${roots}${trunk}${br}${leaves}</svg>`;
-  return `<div class="tree${mini?' mini':''}" style="${mini?'':`aspect-ratio:100/${H}`}">${svg}${av}</div>`;
+  const gens=[...new Set(all.map(x=>x.g))].sort((a,b)=>a-b);
+  const rows=[];
+  for(const g of gens){
+    const r=all.filter(x=>x.g===g).sort((a,b)=>(+b.m.age||0)-(+a.m.age||0)||String(a.m.name).localeCompare(String(b.m.name)));
+    const chunks=Math.ceil(r.length/5), per=Math.ceil(r.length/chunks);
+    for(let j=0;j<r.length;j+=per) rows.push({g, items:r.slice(j,j+per), first:j===0, of:r.length});
+  }
+  return rows;
 }
-const ago = t => { const m=Math.round((Date.now()-t)/6e4); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'; };
+
+// one ellipse as a path subpath; several of them in a single path union cleanly
+const ellPath = (cx,cy,rx,ry) => `M${(cx-rx).toFixed(1)} ${cy.toFixed(1)}a${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(2*rx).toFixed(1)} 0a${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(-2*rx).toFixed(1)} 0Z`;
+
+let treeSeq=0;
+/* members: [{id,name,age,type,gen,kcal}]
+   key:  a day key — draws each person's calorie ring and makes avatars tappable
+   mini: dots instead of avatars, for the community bubbles */
+function treeHTML(members,{key,mini}={}){
+  const list=Array.isArray(members)?members.filter(Boolean):[];
+  if(!list.length) return `<div class="tree bare"><p class="by">No family members yet.</p></div>`;
+
+  const rows=treeRows(list), R=rows.length;
+  const widest=Math.max(...rows.map(r=>r.items.length));
+  // avatar diameter, in viewBox units = % of the tree's width
+  const S = mini ? clamp(70/Math.max(2,widest),7,16) : clamp(76/Math.max(2,widest),10,17);
+  const TIER = S*(mini?1.22:1.58);
+  const base = S*(mini?0.85:1.18);         // ground to the lowest row, leaves room for its name chip
+  const head = S*(mini?0.62:0.95);         // headroom above the top row
+  const H = Math.round(base+TIER*(R-1)+head+(mini?3:6));
+  const ground = H-(mini?2:4);
+  const yOf = k => ground-base-k*TIER;
+  const topY = yOf(R-1)-S*0.08;
+  const rand = rng(list.map(m=>m.name).join('|')+'·'+R);
+  const id = 'nvt'+(++treeSeq);
+
+  // spread: higher rows reach a little wider, like a real crown
+  const xsFor=(n,k)=>{ if(n===1) return [50]; const w=Math.min(mini?74:80, (mini?20:22)*n+k*2.2); return Array.from({length:n},(_,j)=>50-w/2+w*j/(n-1)); };
+
+  const w0=clamp(2+R*0.72, 2.6, 6.4), w1=clamp(w0*0.36, 0.9, 2.1);
+  const run=ground-topY;
+  let boughs='', leaves='', canopy='', av='', labels='';
+
+  rows.forEach((row,k)=>{
+    const y=yOf(k), n=row.items.length, xs=xsFor(n,k);
+    const span=n===1?0:xs[n-1]-xs[0];
+    // branches fork out of the trunk a little below their row
+    const forkY=y+TIER*0.42, tw=(0.9+(R-k)*0.34).toFixed(2);
+    row.items.forEach((x,j)=>{
+      const px=xs[j], side=px<50?-1:1, dx=Math.abs(px-50);
+      const cx1=50+side*Math.max(1,dx*0.18), cy1=forkY-(forkY-y)*0.1;
+      const cx2=px-side*dx*0.3, cy2=y+(forkY-y)*0.18;
+      if(dx>0.5) boughs+=`<path d="M${(50+side*w1*0.7).toFixed(1)} ${forkY.toFixed(1)}C${cx1.toFixed(1)} ${cy1.toFixed(1)} ${cx2.toFixed(1)} ${cy2.toFixed(1)} ${px.toFixed(1)} ${(y+S*0.08).toFixed(1)}" stroke="#a87a4e" stroke-width="${tw}" fill="none" stroke-linecap="round"/>`;
+      // a few leaves along each bough
+      const nl=mini?2:3;
+      for(let q=0;q<nl;q++){ const t=0.35+rand()*0.5;
+        const lx=50+(px-50)*t+(rand()-0.5)*S*0.3, ly=forkY+(y-forkY)*t+(rand()-0.5)*S*0.22;
+        leaves+=`<path d="M0 0c3-3 8-3 10 0-2 3-7 3-10 0z" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${(rand()*360)|0}) scale(${(S/48).toFixed(3)})" fill="${q%3===2?'#d4824f':'#8fcfa8'}"/>`; }
+      const c=PAL[x.i%PAL.length], top=(y/H*100).toFixed(2), m=x.m;
+      if(mini){ av+=`<span class="tdot" style="left:${px.toFixed(2)}%;top:${top}%;--c:${c};width:${(S*0.86).toFixed(1)}%"></span>`; }
+      else {
+        const pct=key? clamp(Math.round(100*intake(m,key).kcal/(m.kcal||2000)),0,100) : null;
+        const lab=`${m.name}, ${genLabel(m).toLowerCase()}${pct!=null?`, ${pct}% of the day's calories`:''}`;
+        av+=`<button class="tav${pct!=null?' goal':''}" ${m.id&&key?`data-mem="${esc(m.id)}"`:'disabled'} style="left:${px.toFixed(2)}%;top:${top}%;--c:${c};--p:${pct??0}" aria-label="${esc(lab)}" title="${esc(lab)}"><span>${esc((m.name||'?')[0].toUpperCase())}</span><em>${esc(m.name)}</em></button>`;
+      }
+    });
+    canopy+=ellPath(50, y-S*0.1, Math.max(S*1.62, span/2+S*1.05), TIER*0.78);
+    if(!mini && row.first && rows.length>1){
+      const txt=genTier(row.g,row.of), fs=S*0.185, room=TIER*0.88;
+      // squeeze a long label rather than let it run into its neighbour
+      const fit=txt.length*fs*0.54>room ? ` textLength="${room.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : '';
+      labels+=`<text transform="translate(${(S*0.19).toFixed(2)} ${y.toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="${fs.toFixed(2)}"${fit} letter-spacing=".15" fill="currentColor" opacity=".5" font-family="Poppins,system-ui,sans-serif">${esc(txt)}</text>`;
+    }
+  });
+  canopy+=ellPath(50, yOf(R-1)-TIER*0.46, Math.max(S*1.3, 16), TIER*0.5);   // crown
+
+  const trunk=`<path d="M${(50-w0).toFixed(2)} ${ground} C${(50-w0*0.74).toFixed(2)} ${(ground-run*0.4).toFixed(2)} ${(50-w1*1.45).toFixed(2)} ${(topY+run*0.32).toFixed(2)} ${(50-w1).toFixed(2)} ${topY.toFixed(2)} L${(50+w1).toFixed(2)} ${topY.toFixed(2)} C${(50+w1*1.45).toFixed(2)} ${(topY+run*0.32).toFixed(2)} ${(50+w0*0.74).toFixed(2)} ${(ground-run*0.4).toFixed(2)} ${(50+w0).toFixed(2)} ${ground} Z" fill="url(#${id}b)"/>`;
+  const roots=R>1?`<path d="M${(50-w0*0.9).toFixed(1)} ${(ground-0.6).toFixed(1)}q-${(w0*1.6).toFixed(1)} 1.6 -${(w0*2.6).toFixed(1)} 1.1M${(50+w0*0.9).toFixed(1)} ${(ground-0.6).toFixed(1)}q${(w0*1.6).toFixed(1)} 1.6 ${(w0*2.6).toFixed(1)} 1.1" stroke="#a87a4e" stroke-width="${(w0*0.3).toFixed(2)}" fill="none" stroke-linecap="round"/>`:'';
+
+  const svg=`<svg viewBox="0 0 100 ${H}" preserveAspectRatio="${mini?'none':'xMidYMax meet'}" aria-hidden="true" focusable="false">
+   <defs><linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#8a6240"/><stop offset=".45" stop-color="#b98a5c"/><stop offset="1" stop-color="#8a6240"/></linearGradient></defs>
+   <ellipse cx="50" cy="${ground}" rx="${(22+R*3.5).toFixed(1)}" ry="${(1.4+R*0.35).toFixed(1)}" fill="rgba(0,0,0,.16)"/>
+   <path d="${canopy}" fill="#3aa877" opacity=".26"/>${roots}${trunk}${boughs}${leaves}${labels}</svg>`;
+  return `<div class="tree${mini?' mini':''}" style="--s:${S.toFixed(2)}${mini?'':`;aspect-ratio:100/${H}`}">${svg}${av}</div>`;
+}
+
+const ago = t => { const m=Math.round((Date.now()-t)/6e4); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':m<10080?Math.round(m/1440)+' d ago':Math.round(m/10080)+' w ago'; };

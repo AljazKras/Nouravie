@@ -14,9 +14,8 @@ function saveTracker(){
     try{ await db.doc('data/users/'+uid+'/tracker').set(tracker); }catch(e){} saving=false; if(again){ again=false; go(); } },700);
 }
 function intake(m, key){ const t={}; NV.F.forEach(f=>t[f]=0); for(const e of (tracker.log[key]||[])){ const p=+(e.eaters[m.id]||0); if(p) NV.F.forEach(f=>t[f]+= (e.per[f]||0)*p); } return t; }
-function bestFor(k, type){ let best=null, bv=0; for(const r of allRecipes()){ const s=sc(r); const v=s.totals[k]/Math.max(1,s.totals.kcal)*(s.R/100); if(v>bv){ bv=v; best=r; } } return best; }
 const shortLow = l => l.replace(/^Vitamin/,'vitamin').replace(/^[A-Z][a-z]/,x=>x.toLowerCase());
-function tipsFor(m,i,T,n){ if(i.kcal<.4*m.kcal) return ''; const low=MICROS.filter(([k])=>i[k]/T[k]<.35).slice(0,n); return low.length?`<div class="tips">${low.map(([k,l])=>{ const b=bestFor(k); return `<div class="tip">Low on ${shortLow(l)} so far${b?`: try <a data-r="${esc(b.id)}">${esc(b.title)}</a>`:''}.</div>`; }).join('')}</div>`:''; }
+function tipsFor(m,i,T,n){ if(i.kcal<m.kcal/3) return ''; const low=MICROS.filter(([k])=>i[k]/T[k]<.35).slice(0,n); return low.length?`<div class="tips">${low.map(([k,l])=>{ const b=bestFor(k); return `<div class="tip">Low on ${shortLow(l)} so far${b?`: try <a data-r="${esc(b.id)}">${esc(b.title)}</a>`:''}.</div>`; }).join('')}</div>`:''; }
 function macroRows(m,i,T,full){ const cT=m.kcal*.5/4, fT=m.kcal*.3/9; const r=(l,v,t,c)=>`<div class="row"><span>${l}</span><span class="track"><span style="width:${Math.min(100,100*v/t)}%;${c?'background:'+c:''}"></span></span><span class="n">${Math.round(v)}${full?' / '+Math.round(t):''} g</span></div>`;
   return r('Protein',i.prot,T.prot,'var(--terra)')+r('Carbs',i.carb,cT)+r('Fat',i.fat,fT,'#e3b54a'); }
 function series(m){
@@ -42,7 +41,9 @@ function series(m){
 }
 function renderFamily(){
   if(!tracker) return; const key=dayKey(ui.day); const today=dayKey(new Date());
-  $('#dLabel').textContent = key===today?'Today': ui.day.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const isToday=key===today;
+  $('#dLabel').textContent = isToday?'Today': ui.day.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  $('#dToday').hidden = isToday; $('#dNext').disabled = isToday;
   if(!['all','family'].includes(ui.mem) && !tracker.members.some(m=>m.id===ui.mem)) ui.mem='family';
   $('#memChips').innerHTML = `<button class="chip" aria-pressed="${ui.mem==='all'||ui.mem==='family'}" data-mem="family">Whole family</button>`+tracker.members.map(m=>`<button class="chip mchip" aria-pressed="${ui.mem===m.id}" data-mem="${m.id}"><span class="av">${esc((m.name||'?')[0].toUpperCase())}</span>${esc(m.name)}</button>`).join('');
   const solo = tracker.members.find(m=>m.id===ui.mem);
@@ -74,7 +75,7 @@ function renderFamily(){
     const tk=I.reduce((a,x)=>a+x.i.kcal,0), tg=ms.reduce((a,m)=>a+m.kcal,0), p=tg?Math.round(100*tk/tg):0;
     const sum=f=>I.reduce((a,x)=>a+x.i[f],0), tgt=f=>I.reduce((a,x)=>a+x.T[f],0);
     const onT=I.filter(x=>x.i.kcal>=.8*x.m.kcal&&x.i.kcal<=1.15*x.m.kcal).length;
-    const dayE=tracker.log[key]||[]; const scs=dayE.map(e=>{ const r=allRecipes().find(x=>x.id===e.rid); return r?sc(r).R:null; }).filter(x=>x!=null); const avgS=scs.length?Math.round(scs.reduce((a,b)=>a+b,0)/scs.length):0;
+    const dayE=tracker.log[key]||[]; const scs=dayE.map(e=>{ const r=recipeById(e.rid); return r?sc(r).R:null; }).filter(x=>x!=null); const avgS=scs.length?Math.round(scs.reduce((a,b)=>a+b,0)/scs.length):0;
     const cov=MICROS.map(([k,l])=>[k,l,I.length?I.reduce((a,x)=>a+Math.min(1.5,x.i[k]/x.T[k]),0)/I.length:0]);
     fam.innerHTML = `<div class="fsum" data-mem="all"><div class="mhead"><div><h2>The family</h2><small>${ms.length} members · ${tg} kcal goal together</small></div>
       <div class="ring" style="--p:${Math.min(100,p)}"><div><span><b>${Math.round(tk)}</b>kcal · ${p}%</span></div></div></div>
@@ -95,7 +96,8 @@ function renderFamily(){
   $('#famNote').textContent = (db&&uid ? 'Your family tracker is private to you and saved to your account.' : 'The tracker is saved in this browser.') + ' Targets are general reference values, not medical advice.';
 }
 function openLog(rid){
-  const rs=allRecipes().sort((a,b)=>a.title.localeCompare(b.title)); const liked=rs.filter(r=>myLikes().includes(r.id));
+  const rs=[...allRecipes()].sort((a,b)=>a.title.localeCompare(b.title)); const liked=rs.filter(r=>myLikes().includes(r.id));
+  if(!rs.length){ toast('No recipes to log yet.'); return; }
   const sel=rid||(liked[0]||rs[0]).id; const solo=tracker.members.find(m=>m.id===ui.mem);
   const opt=r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.title)}</option>`;
   openModal(`<form class="form" novalidate id="lf"><h2>Log a meal${solo?' for '+esc(solo.name):''}</h2><p class="by" style="margin:-8px 0 0">For ${esc($('#dLabel').textContent.toLowerCase())}. Portions are servings of the recipe.</p>

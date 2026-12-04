@@ -1,11 +1,23 @@
 // ---------- recipes view ----------
-function renderCats(){ const h=$('#recH'); if(h) h.textContent = ui.cat==='Liked'?'Your liked recipes':'Family recipe box'; const lb=$('#likedBtn'); if(lb){ lb.setAttribute('aria-pressed',ui.cat==='Liked'); $('#likedN').textContent=myLikes().length; } $('#cats').innerHTML = CATS.filter(c=>c!=='Liked').map(c=>`<button class="chip" aria-pressed="${ui.cat===c}" data-c="${c}">${c}</button>`).join(''); }
+const CAT_TITLE = {Liked:'Your liked recipes', Veggie:'Meat-free recipes', Quick:'Ready in 20 minutes', Community:'From other families'};
+function renderCats(){ const h=$('#recH'); if(h) h.textContent = CAT_TITLE[ui.cat] || 'Family recipe box'; const lb=$('#likedBtn'); if(lb){ lb.setAttribute('aria-pressed',ui.cat==='Liked'); $('#likedN').textContent=myLikes().length; } $('#cats').innerHTML = CATS.filter(c=>c!=='Liked').map(c=>`<button class="chip" aria-pressed="${ui.cat===c}" data-c="${c}">${c}</button>`).join(''); }
+// everything a recipe can be found by: title, blurb, category, ingredients and their shelf
+function haystack(r){
+  if(!r._h) r._h=(r.title+' '+r.desc+' '+r.cat+' '+r.items.map(i=>ING[i.id].name+' '+(GROUPS[ING[i.id].group]||'')).join(' ')).toLowerCase();
+  return r._h;
+}
+const perServing = r => sc(r).totals.kcal/r.servings;
 function filtered(){
   const q=ui.q.trim().toLowerCase(), mine=myLikes();
-  let l = allRecipes().filter(r => ui.cat==='All' || (ui.cat==='Community'? r.author!=='nouravie' : ui.cat==='Liked'? mine.includes(r.id) : r.cat===ui.cat));
-  if(q) l = l.filter(r => (r.title+' '+r.desc+' '+r.items.map(i=>ING[i.id].name).join(' ')).toLowerCase().includes(q));
-  const f = {score:(a,b)=>sc(b).R-sc(a).R, likes:(a,b)=>likeCount(b.id)-likeCount(a.id)||sc(b).R-sc(a).R, new:(a,b)=>b.created-a.created, time:(a,b)=>a.mins-b.mins};
-  return l.sort(f[ui.sort]);
+  const test = { All:()=>true, Community:r=>r.author!=='nouravie', Liked:r=>mine.includes(r.id),
+    Veggie:r=>!r.items.some(i=>i.g>0&&(ING[i.id].group==='animal'||ING[i.id].group==='fish')),
+    Quick:r=>r.mins>0&&r.mins<=20 };
+  let l = allRecipes().filter(test[ui.cat] || (r=>r.cat===ui.cat));
+  if(q){ const words=q.split(/\s+/).filter(Boolean); l = l.filter(r => { const h=haystack(r); return words.every(w=>h.includes(w)); }); }
+  const tie=(a,b)=>sc(b).R-sc(a).R||a.title.localeCompare(b.title);
+  const f = { score:tie, likes:(a,b)=>likeCount(b.id)-likeCount(a.id)||tie(a,b), new:(a,b)=>b.created-a.created||tie(a,b),
+    time:(a,b)=>(a.mins||999)-(b.mins||999)||tie(a,b), light:(a,b)=>perServing(a)-perServing(b)||tie(a,b) };
+  return l.sort(f[ui.sort]||tie);
 }
 function thumb(r){ const v=mediaUrl(r.video), im=mediaUrl(r.image);
   return `<div class="thumb">${v?`<video src="${v}" muted playsinline preload="metadata"></video>`: im?`<img src="${im}" alt="">`: plate(r)}${badge(r)}${v?'<span class="vid">Video</span>':''}</div>`; }
@@ -16,7 +28,8 @@ function renderGrid(){
     <div class="meta"><span>${r.mins} min</span><span>${Math.round(s.totals.kcal/r.servings)} kcal / serving</span><span>${esc(r.cat)}</span></div>
     <div class="ingp">${r.items.filter(i=>i.id!=='salt').map(i=>esc(ING[i.id].name.split(',')[0])).join(' · ')}</div>
     <div class="foot"><span class="by">${authorChip(r)}</span><span style="display:flex;gap:4px"><button class="bk" data-addall="${esc(r.id)}" aria-label="Add ingredients to basket">${ICON_BASK}</button><button class="like ${mine.includes(r.id)?'on':''}" data-like="${esc(r.id)}" aria-label="Like">${ICON_HEART}${likeCount(r.id)}</button></span></div></div></article>`; }).join('')
-    : `<div class="empty">${ui.cat==='Liked'?'No liked recipes yet. Tap the heart on any recipe.':'No recipes match. Try another search, or post your own.'}</div>`;
+    : `<div class="empty">${ui.cat==='Liked'?'No liked recipes yet. Tap the heart on any recipe.':ui.q?`Nothing matches “${esc(ui.q)}”. Try a single ingredient, or clear the search.`:'No recipes here yet. Post the first one.'}</div>`;
+  const rn=$('#resN'); if(rn) rn.textContent = l.length ? `${l.length} recipe${l.length===1?'':'s'}${ui.q?` matching “${ui.q}”`:''}${ui.cat!=='All'&&ui.cat!=='Liked'?` in ${ui.cat}`:''}` : '';
   resolveNames();
 }
 async function resolveNames(){
@@ -29,9 +42,9 @@ async function resolveNames(){
 async function toggleLike(id){
   const mine=[...myLikes()]; const i=mine.indexOf(id); i>=0?mine.splice(i,1):mine.push(id);
   if(db && uid && canWrite!==false){
-    const prev=likesByUser[uid]; likesByUser[uid]=mine; renderAll();
-    try { await db.doc('likes/'+uid).set({ids:mine}); } catch(e){ likesByUser[uid]=prev; canWrite=false; toast('You can view this page but not like recipes. Ask the owner for Contributor access.'); renderAll(); }
-  } else { local.likes=mine; saveLocal(); renderAll(); }
+    const prev=likesByUser[uid]; likesByUser[uid]=mine; invalidate('likes'); renderAll();
+    try { await db.doc('likes/'+uid).set({ids:mine}); } catch(e){ likesByUser[uid]=prev; invalidate('likes'); canWrite=false; toast('You can view this page but not like recipes. Ask the owner for Contributor access.'); renderAll(); }
+  } else { local.likes=mine; saveLocal(); invalidate('likes'); renderAll(); }
 }
 
 // ---------- detail ----------
@@ -39,7 +52,7 @@ function openModal(html){ const ov=$('#ov'); if(!ov.classList.contains('on')){ u
 function closeModal(){ const ov=$('#ov'); if(!ov.classList.contains('on')) return; ov.classList.remove('on'); Object.assign(document.body.style,{position:'',top:'',left:'',right:''}); window.scrollTo(0,ui.lockY||0); $('#sheet').innerHTML=''; }
 function nutrientRows(n, ref, keys){ return keys.map(([k,l,u])=>{ const p=Math.round(100*(n[k]||0)/ref[k]); return `<div class="row"><span>${l}</span><span class="track"><span style="width:${Math.min(100,p)}%"></span></span><span class="n">${p}%</span></div>`; }).join(''); }
 function openRecipe(id, mult){
-  const r=allRecipes().find(x=>x.id===id); if(!r) return; const s=sc(r), g=grade(s.R); const per=1/r.servings, srv=mult||r.servings, f=srv/r.servings;
+  const r=recipeById(id); if(!r) return; const s=sc(r), g=grade(s.R); const per=1/r.servings, srv=mult||r.servings, f=srv/r.servings;
   const t=s.totals, kc=t.kcal*per; const v=mediaUrl(r.video), im=mediaUrl(r.image); const mine=myLikes();
   const sp=s.split;
   openModal(`<div class="dhead"><div class="pl">${v?`<video src="${v}" controls playsinline autoplay muted loop></video>`: im?`<img src="${im}" alt="">`: plate(r)}</div>
@@ -60,13 +73,18 @@ function openRecipe(id, mult){
     <h3 style="margin:22px 0 6px">Per serving</h3><div class="kcal">${Math.round(kc)} kcal</div>
     <div class="split"><span style="width:${sp.prot}%;background:var(--terra)"></span><span style="width:${sp.carb}%;background:var(--mid)"></span><span style="width:${sp.fat}%;background:#e3b54a"></span></div>
     <div class="legend"><span>Protein ${(t.prot*per).toFixed(0)} g (${Math.round(sp.prot)}%)</span><span>Carbs ${(t.carb*per).toFixed(0)} g (${Math.round(sp.carb)}%)</span><span>Fat ${(t.fat*per).toFixed(0)} g (${Math.round(sp.fat)}%)</span></div>
+    ${(()=>{ const hi=MICROS.filter(([k])=>100*(t[k]||0)*per/TYPES.adult[k]>=30).slice(0,4);
+      return hi.length?`<p class="src"><b>A good source of</b> ${hi.map(([k,l])=>`${esc(l.replace(/^Vitamin/,'vitamin'))} <span>${Math.round(100*t[k]*per/TYPES.adult[k])}%</span>`).join(' · ')}</p>`:''; })()}
     <h3 style="margin:20px 0 6px">Micronutrients</h3><p class="by" style="margin:0 0 6px">% of an adult's daily need, per serving</p>
     ${nutrientRows(Object.fromEntries(Object.entries(t).map(([k,x])=>[k,x*per])), TYPES.adult, MICROS)}</div></div>`);
   resolveNames();
 }
 
 // ---------- post recipe ----------
-const ingOpts = Object.values(ING).sort((a,b)=>a.name.localeCompare(b.name)).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('');
+// ingredients grouped by shelf, so the picker stays usable with 130+ of them
+const ingGroups = Object.keys(GROUPS).map(g => [GROUPS[g], Object.values(ING).filter(i=>i.group===g).sort((a,b)=>a.name.localeCompare(b.name))]).filter(([,l])=>l.length);
+const ingOptions = sel => ingGroups.map(([label,list]) =>
+  `<optgroup label="${esc(label)}">${list.map(i=>`<option value="${i.id}"${i.id===sel?' selected':''}>${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
 let draft=null;
 function openPost(){
   draft={items:[{id:'',g:''}], file:null};
@@ -85,7 +103,7 @@ function openPost(){
   drawRows();
 }
 function drawRows(){
-  $('#irows').innerHTML = draft.items.map((it,i)=>`<div class="irow"><select data-ii="${i}" aria-label="Ingredient"><option value="">Choose ingredient</option>${ingOpts.replace(`value="${it.id}"`,`value="${it.id}" selected`)}</select>
+  $('#irows').innerHTML = draft.items.map((it,i)=>`<div class="irow"><select data-ii="${i}" aria-label="Ingredient"><option value=""${it.id?'':' selected'}>Choose ingredient</option>${ingOptions(it.id)}</select>
    <input data-ig="${i}" type="number" min="1" max="5000" placeholder="g" value="${esc(it.g)}" aria-label="Grams"><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join('');
   drawLive();
 }
@@ -111,10 +129,11 @@ async function submitPost(form){
     try { await db.doc('recipes/'+uid).set({list:mine}); community[uid]=mine; shared=true; } catch(e){ canWrite=false; }
   }
   if(!shared){ r.localOnly=true; local.recipes=[...(local.recipes||[]), r]; if(typeof r.video!=='string'&&typeof r.image!=='string') saveLocal(); }
-  closeModal(); ui.cat='All'; ui.sort='new'; $('#sort').value='new'; renderAll();
+  invalidate(); closeModal(); ui.cat='All'; ui.sort='new'; $('#sort').value='new'; renderAll();
   toast(shared?'Recipe published for everyone.':'Saved on this device. Sign in with Contributor access to share it.');
 }
 async function deleteRecipe(id){
+  const r=recipeById(id);
   if(db && uid && (community[uid]||[]).some(r=>r.id===id)){ const mine=community[uid].filter(r=>r.id!==id); try{ await db.doc('recipes/'+uid).set({list:mine}); community[uid]=mine; }catch(e){ toast('Could not delete.'); return; } }
-  local.recipes=(local.recipes||[]).filter(r=>r.id!==id); saveLocal(); closeModal(); renderAll(); toast('Recipe deleted.');
+  local.recipes=(local.recipes||[]).filter(r=>r.id!==id); saveLocal(); invalidate(); closeModal(); renderAll(); toast('Recipe deleted.');
 }
