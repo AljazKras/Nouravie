@@ -1,45 +1,43 @@
 // ---------- routing & events ----------
-const VIEWS=['today','plan','recipes','fridge','family','profile'];
 function show(v){
-  if(!VIEWS.includes(v)) v='today';
+  if(!['recipes','family','fridge','reels','profile'].includes(v)) v='family';
   if(ui.view && ui.view!==v) ui.sc[ui.view]=window.scrollY;
   const prevV=ui.view; ui.view=v;
   if(v==='profile') renderProfile();
-  if(v==='today') renderToday();
-  if(v==='plan') renderPlan();
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
-  const tabV = v==='profile' ? 'recipes' : v;                      // Recipes and Profile share one tab
-  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===tabV));
-  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));
-  document.body.classList.toggle('has-cart', ['recipes','profile','fridge'].includes(v));   // the cart lives in Recipes and Fridge
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+  if(v!=='reels'){ clearInterval(reelTimer); document.querySelectorAll('.reel video').forEach(x=>x.pause()); }
+  if(v==='reels') setSeg(ui.fseg||'reels');
   $('.top').classList.remove('hide');
   if(prevV!==v) requestAnimationFrame(()=>window.scrollTo(0, v==='profile'?0:(ui.sc[v]||0)));
 }
-function renderAll(){ renderCats(); renderGrid(); renderFamily(); renderFridge(); renderToday(); renderPlan(); if($('#v-profile').classList.contains('on')) renderProfile(); }
+function renderAll(){ renderCats(); renderGrid(); renderFamily(); renderFridge(); if($('#v-profile').classList.contains('on')) renderProfile(); if($('#v-reels').classList.contains('on')) setSeg(ui.fseg||'reels'); }
 const route=()=>show(location.hash.slice(1));
 window.addEventListener('hashchange',route);
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ if(location.hash==='#'+t.dataset.v){ window.scrollTo({top:0,behavior:'smooth'}); return; } location.hash=t.dataset.v; });
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ if(t.dataset.v==='profile'){ ui.pid='me'; if(location.hash==='#profile'){ ui.ptab='posts'; renderProfile(); window.scrollTo({top:0,behavior:'smooth'}); return; } } if(location.hash==='#'+t.dataset.v){ window.scrollTo({top:0,behavior:'smooth'}); return; } location.hash=t.dataset.v; });
 let qTimer=null;
 $('#q').oninput=e=>{ ui.q=e.target.value; clearTimeout(qTimer); qTimer=setTimeout(renderGrid,120); };
 $('#q').onsearch=()=>{ clearTimeout(qTimer); renderGrid(); };
 $('#sort').onchange=e=>{ ui.sort=e.target.value; renderGrid(); };
 $('#postBtn').onclick=openCreate;
 $('#setBtn').onclick=()=>openSettings();
+$('#shareMeal').onclick=()=>openShare();
 $('#likedBtn').onclick=()=>{ ui.cat = ui.cat==='Liked'?'All':'Liked'; renderCats(); renderGrid(); window.scrollTo({top:0,behavior:'smooth'}); };
 $('#logBtn').onclick=()=>openLog();
 $('#addMem').onclick=()=>openMember('');
 $('#dPrev').onclick=()=>{ ui.day=new Date(ui.day.getTime()-864e5); renderFamily(); };
 $('#dNext').onclick=()=>{ const n=new Date(ui.day.getTime()+864e5); if(dayKey(n)>dayKey(new Date())){ toast('That day has not happened yet.'); return; } ui.day=n; renderFamily(); };
 $('#dToday').onclick=()=>{ ui.day=new Date(); renderFamily(); };
+$('#rPrev').onclick=()=>reelStep(-1); $('#rNext').onclick=()=>reelStep(1);
+$('#reels').addEventListener('keydown',e=>{ if(e.key==='ArrowDown'||e.key==='ArrowRight'){ e.preventDefault(); reelStep(1); } if(e.key==='ArrowUp'||e.key==='ArrowLeft'){ e.preventDefault(); reelStep(-1); } });
 $('#ov').addEventListener('click',e=>{ if(e.target.id==='ov') closeModal(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#ov').classList.contains('on')) closeModal(); if(e.key==='Enter'&&e.target.classList?.contains('card')) openRecipe(e.target.dataset.r); });
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-pledit],[data-pleat],[data-pltask],[data-ach],[data-wpref]')) return;   // handled in plan.js
-  const t=e.target.closest('[data-prof],[data-back],[data-go],[data-follow],[data-plike],[data-delpost],[data-mpost],[data-ate],#cMeal,#cRecipe,#setProf,#setFam,#expData,#resetAll,[data-ptab],#editProf,#shareProf,[data-per],[data-pick],[data-addall],[data-addi],[data-addmiss],[data-unb],[data-fr],[data-frx],#buyAll,#clearB,#basketBtn,#openBasket2,.cookr,[data-mem]:not(.mem *),[data-like],[data-open],[data-close],[data-c],[data-log],[data-srv],[data-del],[data-rm],[data-p],[data-rme],[data-em],#addI,#rmMem,a[data-r],.card'); if(!t) return;
+  const t=e.target.closest('[data-prof],[data-back],[data-seecomm],[data-follow],[data-seg],[data-plike],[data-delpost],[data-mpost],[data-ate],#cMeal,#cRecipe,[data-thm],#setProf,#setFam,#expData,#resetAll,[data-ptab],#editProf,#shareProf,[data-per],[data-pick],[data-addall],[data-addi],[data-addmiss],[data-unb],[data-fr],[data-frx],#buyAll,#clearB,#basketBtn,#openBasket2,.cookr,[data-mem]:not(.mem *),[data-like],[data-open],[data-close],[data-c],[data-log],[data-srv],[data-del],[data-rm],[data-p],[data-rme],[data-em],#addI,#rmMem,a[data-r],.card,.reel'); if(!t) return;
   if(t.dataset.like){ e.stopPropagation(); toggleLike(t.dataset.like); const open=$('#sheet .dhead'); if(open){ setTimeout(()=>{ const b=document.querySelector('#sheet [data-like]'); if(b){ b.classList.toggle('on',myLikes().includes(t.dataset.like)); b.innerHTML=ICON_HEART+likeCount(t.dataset.like); } },0); } return; }
-  if(t.dataset.addall){ e.stopPropagation(); const r=recipeById(t.dataset.addall); if(!r) return; const f=+t.dataset.f||1; const n=addToBasket(r.items.map(i=>({id:i.id,g:Math.round(i.g*f)}))); toast(n+' ingredients added to your cart.'); if(t.closest('#sheet')) openRecipe(r.id, Math.round(r.servings*f)); return; }
+  if(t.dataset.addall){ e.stopPropagation(); const r=recipeById(t.dataset.addall); if(!r) return; const f=+t.dataset.f||1; const n=addToBasket(r.items.map(i=>({id:i.id,g:Math.round(i.g*f)}))); toast(n+' ingredients added to your basket.'); if(t.closest('#sheet')) openRecipe(r.id, Math.round(r.servings*f)); return; }
   if(t.dataset.addi){ const id=t.dataset.addi; if(inBasket(id)){ tracker.basket=B().filter(b=>b.id!==id); t.classList.remove('in'); saveTracker(); renderBasketCount(); } else { addToBasket([{id,g:+t.dataset.g}]); t.classList.add('in'); } return; }
-  if(t.dataset.addmiss){ e.stopPropagation(); const r=recipeById(t.dataset.addmiss); if(!r) return; addToBasket(coverage(r).miss); toast('Missing ingredients added to your cart.'); return; }
+  if(t.dataset.addmiss){ e.stopPropagation(); const r=recipeById(t.dataset.addmiss); if(!r) return; addToBasket(coverage(r).miss); toast('Missing ingredients added to your basket.'); return; }
   if(t.dataset.unb){ e.preventDefault(); tracker.basket=B().filter(b=>b.id!==t.dataset.unb); saveTracker(); renderBasketCount(); openBasket(); return; }
   if(t.id==='buyAll'){ [...B()].forEach(b=>buy(b.id)); saveTracker(); renderBasketCount(); renderFridge(); closeModal(); toast('Everything moved to your fridge.'); return; }
   if(t.id==='clearB'){ tracker.basket=[]; saveTracker(); renderBasketCount(); openBasket(); return; }
@@ -48,16 +46,18 @@ document.addEventListener('click',e=>{
   if(t.dataset.frx){ delete FR()[t.dataset.frx]; saveTracker(); renderFridge(); return; }
   if(t.classList.contains('cookr')){ openRecipe(t.dataset.r); return; }
   if(t.dataset.prof){ e.stopPropagation(); openProfile(t.dataset.prof); return; }
-  if('back' in t.dataset){ ui.pid='me'; location.hash=ui.back&&ui.back!=='profile'?ui.back:'recipes'; return; }
-  if(t.dataset.go){ if(t.dataset.go==='profile'){ ui.pid='me'; } location.hash=t.dataset.go; return; }
+  if('back' in t.dataset){ location.hash=ui.back&&ui.back!=='profile'?ui.back:'reels'; return; }
+  if('seecomm' in t.dataset){ ui.fseg='community'; location.hash='reels'; return; }
   if(t.dataset.follow){ const id=t.dataset.follow, f=FOL(); const i=f.indexOf(id); i>=0?f.splice(i,1):f.push(id); saveTracker(); renderProfile(); return; }
+  if(t.dataset.seg){ setSeg(t.dataset.seg); return; }
   if(t.dataset.plike){ const l=PL_(), i=l.indexOf(t.dataset.plike); i>=0?l.splice(i,1):l.push(t.dataset.plike); saveTracker(); const x=allPosts().find(y=>y.id===t.dataset.plike); t.classList.toggle('on',i<0); t.innerHTML=ICON_HEART+postLikes(x); return; }
-  if(t.dataset.delpost){ tracker.posts=(tracker.posts||[]).filter(x=>x.id!==t.dataset.delpost); saveTracker(); closeModal(); renderProfile(); toast('Post deleted.'); return; }
+  if(t.dataset.delpost){ tracker.posts=(tracker.posts||[]).filter(x=>x.id!==t.dataset.delpost); saveTracker(); renderFeed(); toast('Post deleted.'); return; }
   if(t.dataset.mpost){ const x=allPosts().find(y=>y.id===t.dataset.mpost); if(x) openModal(`<div style="padding:44px 0 0">${postCard(x)}</div>`); return; }
   if(t.dataset.ate){ t.setAttribute('aria-pressed', t.getAttribute('aria-pressed')!=='true'); return; }
   if(t.id==='cMeal'){ openShare(); return; }
   if(t.id==='cRecipe'){ openPost(); return; }
-    if(t.id==='setProf'){ openProfileEdit(); return; }
+  if(t.dataset.thm){ SET().theme=t.dataset.thm; applyTheme(); saveTracker(); document.querySelectorAll('[data-thm]').forEach(b=>b.setAttribute('aria-pressed',b===t)); return; }
+  if(t.id==='setProf'){ openProfileEdit(); return; }
   if(t.id==='setFam'){ closeModal(); ui.mem='all'; location.hash='family'; renderFamily(); return; }
   if(t.id==='expData'){ const blob=new Blob([JSON.stringify(tracker)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='nouravie-backup-'+dayKey(new Date())+'.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
   if(t.id==='resetAll'){ if(t.textContent==='Confirm'){ try{ localStorage.removeItem('nv-local'); }catch(err){} local={}; invalidate(); tracker=defaultTracker(); tracker.basket=[]; tracker.fridge={}; applyTheme(); saveTracker(); closeModal(); renderAll(); renderBasketCount(); toast('Everything was reset.'); } else openSettings(true); return; }
@@ -65,12 +65,12 @@ document.addEventListener('click',e=>{
   if(t.id==='editProf'){ openProfileEdit(); return; }
   if(t.id==='shareProf'){ const url=location.href.split('#')[0]; const P=PR(); try{ (navigator.share? navigator.share({title:(P.name||'My')+' on Nouravie',url}) : navigator.clipboard.writeText(url).then(()=>toast('Link copied.'))).catch(()=>{}); }catch(e){} return; }
   if(t.dataset.per){ ui.period=t.dataset.per; renderFamily(); return; }
-  if(t.dataset.pick){ const sel=$('#lf [name=rid]'); sel.value=t.dataset.pick; document.querySelectorAll('.pick').forEach(x=>x.setAttribute('aria-pressed',x===t)); $('#lf').dataset.plan=t.dataset.pickplan||''; if(t.dataset.pickmeal) $('#lf [name=meal]').value=t.dataset.pickmeal; return; }
+  if(t.dataset.pick){ const sel=$('#lf [name=rid]'); sel.value=t.dataset.pick; document.querySelectorAll('.pick').forEach(x=>x.setAttribute('aria-pressed',x===t)); return; }
   if(t.dataset.mem){ ui.mem=t.dataset.mem; renderFamily(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   if(t.dataset.open){ openRecipe(t.dataset.open); return; }
   if('close' in t.dataset){ closeModal(); return; }
   if(t.dataset.c){ ui.cat=t.dataset.c; renderCats(); renderGrid(); return; }
-  if('log' in t.dataset){ openLog(t.dataset.log||undefined); return; }
+  if(t.dataset.log){ openLog(t.dataset.log); return; }
   if(t.dataset.srv){ openRecipe(t.dataset.srv,+t.dataset.n); return; }
   if(t.dataset.del){ if(t.dataset.armed){ deleteRecipe(t.dataset.del); } else { t.dataset.armed='1'; const was=t.textContent; t.textContent='Tap again to delete'; t.classList.add('arm');
       setTimeout(()=>{ if(t.isConnected&&t.dataset.armed){ delete t.dataset.armed; t.textContent=was; t.classList.remove('arm'); } },4000); } return; }
@@ -81,7 +81,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.em){ openMember(t.dataset.em); return; }
   if(t.id==='rmMem'){ const id=$('#mf').dataset.id; tracker.members=tracker.members.filter(m=>m.id!==id); saveTracker(); closeModal(); renderFamily(); return; }
   if(t.matches('a[data-r]')){ openRecipe(t.dataset.r); return; }
-  if(t.classList.contains('card')) openRecipe(t.dataset.r);
+  if(t.classList.contains('card')||t.classList.contains('reel')) openRecipe(t.dataset.r);
 });
 document.addEventListener('change',e=>{ if(e.target.dataset.set){ SET()[e.target.dataset.set]=e.target.checked; saveTracker(); renderAll(); return; } if(e.target.dataset.buy){ const row=e.target.closest('.chk'); const n=ING[e.target.dataset.buy].name; buy(e.target.dataset.buy); saveTracker(); renderBasketCount(); renderFridge(); row.style.opacity=.35; setTimeout(()=>{ row.remove(); if(!B().length) openBasket(); },350); toast(n+' moved to your fridge.'); } });
 document.addEventListener('input',e=>{
@@ -94,7 +94,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='pf') submitPost(f);
   if(f.id==='sf'){ if(!f.elements.text.value.trim()&&!(f.elements.photo.files||[]).length){ toast('Add a caption or a photo.'); return; } (async()=>{ const fd=new FormData(f); const post={id:'p'+Date.now().toString(36), rid:fd.get('rid')||null, text:fd.get('text').trim(), photo:'', ate:[...f.querySelectorAll('[data-ate][aria-pressed=true]')].map(b=>b.dataset.ate), t:Date.now()};
     const ph=fd.get('photo'); if(ph&&ph.size){ try{ post.photo=await shrinkTo(ph,720); }catch(err){} }
-    tracker.posts=[post,...(tracker.posts||[])].slice(0,60); saveTracker(); closeModal(); ui.pid='me'; ui.ptab='meals'; if(location.hash!=='#profile') location.hash='profile'; else renderProfile(); window.scrollTo(0,0); toast('Shared on your profile.'); })(); }
+    tracker.posts=[post,...(tracker.posts||[])].slice(0,60); saveTracker(); closeModal(); ui.fseg='meals'; if(location.hash!=='#reels') location.hash='reels'; else setSeg('meals'); window.scrollTo(0,0); toast('Shared with your community.'); })(); }
   if(f.id==='prf'){ (async()=>{ const fd=new FormData(f), P=PR(); P.name=fd.get('name').trim(); P.bio=fd.get('bio').trim(); if(fd.get('rmphoto')) P.photo='';
     const ph=fd.get('photo'); if(ph&&ph.size){ try{ P.photo=await shrink(ph); }catch(e){ toast('Could not read that photo.'); } }
     saveTracker(); closeModal(); renderProfile(); })(); }
@@ -102,7 +102,7 @@ document.addEventListener('submit',e=>{
     tracker.members.forEach(m=>{ const p=+$('#p-'+m.id).textContent; if(p>0) eaters[m.id]=p; });
     if(!Object.keys(eaters).length){ toast('Give at least one person a portion.'); return; }
     if(fd.get('usefr')) for(const i of r.items){ const f=FR()[i.id]; if(f){ f.g=Math.max(0,f.g-i.g); if(!f.g) delete FR()[i.id]; } }
-    const k=f.dataset.day||dayKey(ui.day); const en=logEntry(r,eaters,fd.get('meal')); tracker.log[k]=[...(tracker.log[k]||[]), en]; if(f.dataset.plan) confirmPlanned(k,f.dataset.plan,en.id); touchActive(); saveTracker(); closeModal(); if(fd.get('share')){ openShare({rid:r.id, ate:Object.keys(eaters)}); } else { renderAll(); toast('Meal logged.'); } }
+    const k=dayKey(ui.day); tracker.log[k]=[...(tracker.log[k]||[]), logEntry(r,eaters,fd.get('meal'))]; renderFridge(); saveTracker(); closeModal(); if(fd.get('share')){ openShare({rid:r.id, ate:Object.keys(eaters)}); } else { location.hash='family'; renderFamily(); toast('Meal logged.'); } }
   if(f.id==='mf'){ { const fe=f.elements, bad=[]; if(!fe.name.value.trim()) bad.push('a name'); const ag=+fe.age.value; if(!(ag>=0&&ag<=120)||fe.age.value==='') bad.push('an age'); if(!fe.sex.value) bad.push('sex');
       if(bad.length){ toast('Please add '+bad.join(', ')+'.'); (fe.name.value.trim()?(fe.age.value===''?fe.age:fe.sex):fe.name).focus(); return; }
       ['height','weight','kcal'].forEach(k=>{ const el=fe[k]; if(el.value!==''&&!(+el.value>0)) el.value=''; }); }
@@ -117,7 +117,7 @@ document.addEventListener('submit',e=>{
 // ---------- start ----------
 if(!tracker) tracker=defaultTracker();
 if(!tracker.basket) tracker.basket=[]; if(!tracker.fridge) tracker.fridge={};
-initPlan(); applyTheme(); renderAll(); renderBasketCount(); route();
+applyTheme(); renderAll(); renderBasketCount(); route();
 { let lastY=window.scrollY, tick=false; window.addEventListener('scroll',()=>{ if(tick) return; tick=true; requestAnimationFrame(()=>{ const y=window.scrollY, top=$('.top'); if(!$('#ov').classList.contains('on')){ if(y>lastY+6&&y>90) top.classList.add('hide'); else if(y<lastY-6||y<60) top.classList.remove('hide'); } lastY=y; tick=false; }); },{passive:true}); }
 { const sh=$('#sheet'); let y0=null, dy=0;
   sh.addEventListener('touchstart',e=>{ y0 = (sh.scrollTop<=0 && $('#ov').scrollTop<=0) ? e.touches[0].clientY : null; dy=0; },{passive:true});

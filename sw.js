@@ -2,13 +2,13 @@
    The app is a handful of static files with no backend, so everything it needs
    is cached on install and served from the cache first. A new CACHE name is a
    new release: the old one is deleted the next time this file changes. */
-const CACHE = 'nouravie-v8';
+const CACHE = 'nouravie-v7';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './css/app.css', './css/social.css', './css/mobile.css', './css/plan.css',
+  './css/app.css', './css/social.css', './css/mobile.css',
   './js/core.js', './js/demo-data.js', './js/state.js', './js/plate.js', './js/recipes.js',
-  './js/family.js', './js/fridge.js', './js/tree.js', './js/community.js',
-  './js/settings.js', './js/profile.js', './js/plan.js', './js/main.js',
+  './js/foodies.js', './js/family.js', './js/fridge.js', './js/tree.js', './js/community.js',
+  './js/settings.js', './js/profile.js', './js/main.js',
   './assets/logo-mark.png', './assets/icon-192.png', './assets/icon-512.png'
 ];
 
