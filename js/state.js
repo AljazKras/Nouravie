@@ -16,7 +16,7 @@ let community = {};        // author uid -> [recipe]
 let likesByUser = {};      // uid -> [recipe ids]
 let local = load();        // device fallback
 let tracker = local.tracker || null;
-const ui = {cat:'All', q:'', sort:'score', day:new Date(), mem:'family', period:'week', ptab:'posts', pid:'me', fseg:'reels', sc:{}, view:null};
+const ui = {cat:'All', q:'', sort:'score', day:new Date(), mem:'family', period:'week', ptab:'posts', pid:'me', sc:{}, view:null};
 
 function load(){ try { return JSON.parse(localStorage.getItem('nv-local')) || {}; } catch(e){ return {}; } }
 function saveLocal(){ try { localStorage.setItem('nv-local', JSON.stringify(local)); } catch(e){} }

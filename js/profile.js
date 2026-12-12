@@ -23,12 +23,12 @@ function renderProfile(){
     <div class="pst"><div><b>${recs.length+posts.length}</b><span>Posts</span></div><div><b>${recv}</b><span>Likes</span></div><div><b>${P.followers}</b><span>Followers</span></div><div><b>${P.following}</b><span>Following</span></div></div></div>
    <div class="pbio"><b>${esc(P.name)}</b>${P.official?' <span class="mini" style="background:#1f7a56">Official</span>':''}<br>${P.bio?esc(P.bio)+'<br>':''}<span class="by">${P.members.length?'Family of '+P.members.length:'Recipe team'}${me?(n=>` · ${n} meal${n===1?'':'s'} logged`)(Object.values(tracker.log).reduce((a,v)=>a+v.length,0)):''}</span></div>
    <div class="pbtns">${me?`<button class="btn o" id="editProf">Edit profile</button><button class="btn o" id="shareProf">Share profile</button>`
-     :`<button class="btn followb ${fol?'on':''}" data-follow="${esc(pid)}">${fol?'Following':'Follow'}</button><button class="btn o" data-seecomm>Community</button>`}</div>
+     :`<button class="btn followb ${fol?'on':''}" data-follow="${esc(pid)}">${fol?'Following':'Follow'}</button><button class="btn o" data-back>Back</button>`}</div>
    <div class="ptabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${ui.ptab===k}">${l}</button>`).join('')}</div>
    ${body}
    ${me?'<p class="note">Followers need a shared account server; in this version other families are a demo community.</p>':DEMO[pid]?'<p class="note">Demo family for showing how the community works.</p>':''}`;
 }
-function openProfile(pid){ ui.pid=pid; ui.ptab='posts'; closeModal(); if(location.hash!=='#profile'){ ui.back=location.hash.slice(1)||'family'; location.hash='profile'; } else { renderProfile(); } window.scrollTo(0,0); }
+function openProfile(pid){ ui.pid=pid; ui.ptab='posts'; closeModal(); if(location.hash!=='#profile'){ ui.back=location.hash.slice(1)||'recipes'; location.hash='profile'; } else { renderProfile(); } window.scrollTo(0,0); }
 function openProfileEdit(){
   const P=PR();
   openModal(`<form class="form" novalidate id="prf"><h2>Edit profile</h2>
