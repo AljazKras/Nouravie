@@ -2,11 +2,11 @@
   "name": "Nouravie Family Kitchen",
   "short_name": "Nouravie",
   "description": "Family recipes, nutrition scores, shopping basket, fridge and family nutrition tracking.",
-  "start_url": "./#family",
+  "start_url": "./#today",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf1e4",
-  "theme_color": "#004a2c",
+  "background_color": "#123f2b",
+  "theme_color": "#0b3020",
   "icons": [
     {
       "src": "assets/icon-192.png",

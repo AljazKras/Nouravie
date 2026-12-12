@@ -52,7 +52,7 @@ function renderFamily(){
   $('#meals').innerHTML = entries.length ? entries.map(e=>{ const sub = solo ? `${esc(e.meal)} · ${(+e.eaters[solo.id]).toFixed(2).replace(/\.?0+$/,'')} serving · ${Math.round(e.per.kcal*e.eaters[solo.id])} kcal`
       : `${esc(e.meal)} · ${Object.entries(e.eaters).filter(([,p])=>p>0).map(([id,p])=>esc((mem[id]?.name||'Removed'))+' ×'+(+p).toFixed(2).replace(/\.?0+$/,'')).join(', ')}`;
     return `<div class="meal"><div><b>${esc(e.title)}</b><br><small>${sub}</small></div><button data-rme="${e.id}" aria-label="Remove meal">×</button></div>`; }).join('')
-    : `<p class="by">Nothing logged${solo?' for '+esc(solo.name):''} on this day. Use “Log a meal”, or open a recipe and log it from there.</p>`;
+    : `<p class="by">Nothing confirmed${solo?' for '+esc(solo.name):''} on this day. Use “Log a meal”, the microphone, or the Log button on a planned meal.</p>`;
   const fam=$('#fam'), box=$('#mealsBox');
   if(solo){
     box.parentNode.insertBefore(fam, box); fam.style.gridTemplateColumns='minmax(0,1fr)'; fam.style.marginBottom='14px';
@@ -63,7 +63,8 @@ function renderFamily(){
     fam.innerHTML = `<button class="back" data-mem="all">‹ All members</button><div class="mem solo"><div class="mhead"><div><h2>${esc(m.name)}</h2><small>${esc(memLabel(m))} · ${m.kcal} kcal goal</small><button class="edit" data-em="${m.id}" style="margin-top:8px">Edit</button></div>
       <div class="ring" style="--p:${Math.min(100,p)}"><div><span><b>${Math.round(i.kcal)}</b>kcal · ${p}%</span></div></div></div>
       <div class="stat3"><div><b>${Math.max(0,Math.round(m.kcal-i.kcal))}</b>kcal left</div><div><b>${Math.round(avg)}</b>${PL} avg kcal/day</div><div><b>${prot}%</b>kcal from protein</div></div>
-      <h4>Macronutrients</h4>${macroRows(m,i,T,true)}
+      <h4>Macronutrients · confirmed meals</h4>${macroRows(m,i,T,true)}
+      ${plannedRows(m,i,key)}
       <h4>Micronutrients · % of daily need</h4>${nutrientRows(i,T,MICROS)}
       <h4>Calories per day</h4><div class="per">${[['week','Last 7 days'],['month','Last month'],['year','Last year'],['all','All time']].map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${ui.period===k}">${l}</button>`).join('')}</div>
       <div class="week" style="grid-template-columns:repeat(${days.length},minmax(0,1fr));gap:${days.length>12?2:6}px">${days.map(d=>`<div class="${d.cur?'cur':''}"><span>${days.length<=12&&d.kcal?Math.round(d.kcal):''}</span><span class="b" style="height:${Math.round(100*d.kcal/maxK)}%"></span>${esc(d.label)}</div>`).join('')}</div>
@@ -79,13 +80,14 @@ function renderFamily(){
     const cov=MICROS.map(([k,l])=>[k,l,I.length?I.reduce((a,x)=>a+Math.min(1.5,x.i[k]/x.T[k]),0)/I.length:0]);
     fam.innerHTML = `<div class="fsum" data-mem="all"><div class="mhead"><div><h2>The family</h2><small>${ms.length} members · ${tg} kcal goal together</small></div>
       <div class="ring" style="--p:${Math.min(100,p)}"><div><span><b>${Math.round(tk)}</b>kcal · ${p}%</span></div></div></div>
-      ${treeHTML(ms,{key})}<p class="by" style="text-align:center;margin:0 0 4px">Tap a family member to see their day. The ring shows calories eaten.</p>
+      ${treeHTML(ms,{key})}<p class="by" style="text-align:center;margin:0 0 4px">Tap a family member to see their day. The ring shows calories from confirmed meals.</p>
       <div class="stat3"><div><b>${dayE.length}</b>meals logged</div><div><b>${onT}/${ms.length}</b>on target</div><div><b>${avgS?grade(avgS):'–'}</b>meal grade</div></div>
       <h4>Family macronutrients</h4>
       ${[['Protein','prot',tgt('prot')],['Carbs','carb',ms.reduce((a,m)=>a+m.kcal*.5/4,0)],['Fat','fat',ms.reduce((a,m)=>a+m.kcal*.3/9,0)]].map(([l,f,t])=>`<div class="row"><span>${l}</span><span class="track"><span style="width:${Math.min(100,100*sum(f)/t)}%"></span></span><span class="n">${Math.round(sum(f))} g</span></div>`).join('')}
       <h4>Micronutrients · family average</h4>
       ${cov.map(([k,l,c])=>`<div class="row"><span>${l}</span><span class="track"><span style="width:${Math.min(100,c*100)}%"></span></span><span class="n">${Math.round(c*100)}%</span></div>`).join('')}
       
+      ${habitProgressHTML()}
       <div class="seeall"><span>See all members</span><span>›</span></div></div>`;
   } else {
     box.parentNode.insertBefore(fam, box); fam.style.gridTemplateColumns=''; fam.style.marginBottom='14px';
@@ -95,21 +97,25 @@ function renderFamily(){
   }
   $('#famNote').textContent = (db&&uid ? 'Your family tracker is private to you and saved to your account.' : 'The tracker is saved in this browser.') + ' Targets are general reference values, not medical advice.';
 }
-function openLog(rid){
+function openLog(rid, o={}){
   const rs=[...allRecipes()].sort((a,b)=>a.title.localeCompare(b.title)); const liked=rs.filter(r=>myLikes().includes(r.id));
   if(!rs.length){ toast('No recipes to log yet.'); return; }
-  const sel=rid||(liked[0]||rs[0]).id; const solo=tracker.members.find(m=>m.id===ui.mem);
+  const day=o.day||dayKey(ui.day), isToday=day===dayKey(new Date());
+  const planned=(tracker.plan?.[day]||[]).filter(x=>!x.eaten&&recipeById(x.rid));
+  const sel=rid||(liked[0]||rs[0]).id; const solo=!o.eaters&&tracker.members.find(m=>m.id===ui.mem);
   const opt=r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.title)}</option>`;
-  openModal(`<form class="form" novalidate id="lf"><h2>Log a meal${solo?' for '+esc(solo.name):''}</h2><p class="by" style="margin:-8px 0 0">For ${esc($('#dLabel').textContent.toLowerCase())}. Portions are servings of the recipe.</p>
-   ${liked.length?`<div><b style="font-size:14px">Your liked recipes</b><div class="picks" style="margin-top:6px">${liked.map(r=>`<button type="button" class="pick" data-pick="${esc(r.id)}" aria-pressed="${r.id===sel}"><span class="av">${ICON_HEART}</span><b>${esc(r.title)}</b></button>`).join('')}</div></div>`:'<p class="by" style="margin:0">Tip: like recipes with the heart and they show up here for quick logging.</p>'}
+  openModal(`<form class="form" novalidate id="lf" data-day="${day}" data-plan="${esc(o.plan||'')}"><h2>Log a meal${solo?' for '+esc(solo.name):''}</h2><p class="by" style="margin:-8px 0 0">For ${isToday?'today':esc(fmtDay(fromKey(day)))}. Portions are servings of the recipe.</p>
+   ${o.heard?`<p class="heard">“${esc(o.heard)}”<small>Check what was understood and fix anything that is off.</small></p>`:''}
+   ${planned.length&&!o.plan?`<div><b style="font-size:14px">Planned today</b><div class="picks" style="margin-top:6px">${planned.map(x=>`<button type="button" class="pick" data-pick="${esc(x.rid)}" data-pickplan="${esc(x.id)}" data-pickmeal="${x.meal}" aria-pressed="${x.rid===sel}"><span class="av" style="background:var(--mid)">${x.meal[0]}</span><b>${esc(recipeById(x.rid).title)}</b></button>`).join('')}</div></div>`:''}
+   ${liked.length&&!o.plan?`<div><b style="font-size:14px">Your liked recipes</b><div class="picks" style="margin-top:6px">${liked.map(r=>`<button type="button" class="pick" data-pick="${esc(r.id)}" aria-pressed="${r.id===sel}"><span class="av">${ICON_HEART}</span><b>${esc(r.title)}</b></button>`).join('')}</div></div>`:''}
    <div class="two"><label>Recipe<select name="rid">${liked.length?`<optgroup label="Liked">${liked.map(opt).join('')}</optgroup><optgroup label="All recipes">${rs.filter(r=>!liked.includes(r)).map(opt).join('')}</optgroup>`:rs.map(opt).join('')}</select></label>
    <label>Meal<select name="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label></div>
-   <div><b style="font-size:14px">Who ate how much</b>${tracker.members.map(m=>{ let d=m.type==='adult'||m.type==='pregnancy'||m.type==='teen'?1:m.type==='child'?.75:.5; if(solo&&m.id!==solo.id) d=0; return `<div class="eat"><span><b>${esc(m.name)}</b> <span class="by">${esc(memLabel(m))}</span></span><div class="step"><button type="button" data-p="${m.id}" data-d="-.25" aria-label="Less">−</button><span id="p-${m.id}">${d}</span><button type="button" data-p="${m.id}" data-d=".25" aria-label="More">+</button></div></div>`; }).join('')}</div>
+   <div><b style="font-size:14px">Who ate how much</b>${tracker.members.map(m=>{ let d = o.eaters ? (o.eaters[m.id]||0) : defaultPortion(m); if(solo&&m.id!==solo.id) d=0; return `<div class="eat"><span><b>${esc(m.name)}</b> <span class="by">${esc(memLabel(m))}</span></span><div class="step"><button type="button" data-p="${m.id}" data-d="-.25" aria-label="Less">−</button><span id="p-${m.id}">${+d.toFixed(2)}</span><button type="button" data-p="${m.id}" data-d=".25" aria-label="More">+</button></div></div>`; }).join('')}</div>
    ${Object.keys(FR()).length?`<label class="chkrow"><input type="checkbox" name="usefr" ${SET().autoFridge?'checked':''}> Take this recipe’s ingredients out of the fridge</label>`:''}
-   <label class="chkrow"><input type="checkbox" name="share"> Also share it with the community</label>
-   <div class="acts"><button class="btn" type="submit">Add to day</button><button class="btn o" type="button" data-close>Cancel</button></div></form>`);
-  const h=new Date().getHours(); $('#lf [name=meal]').value = h<11?'Breakfast':h<15?'Lunch':h<18?'Snack':'Dinner';
-  $('#lf [name=rid]').onchange=e=>document.querySelectorAll('.pick').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pick===e.target.value));
+   <label class="chkrow"><input type="checkbox" name="share"> Also share it on your profile</label>
+   <div class="acts"><button class="btn" type="submit">Confirm meal</button><button class="btn o" type="button" data-close>Cancel</button></div></form>`);
+  const h=new Date().getHours(); $('#lf [name=meal]').value = o.meal || (h<11?'Breakfast':h<15?'Lunch':h<18?'Snack':'Dinner');
+  $('#lf [name=rid]').onchange=e=>{ document.querySelectorAll('.pick').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pick===e.target.value)); const pl=planned.find(x=>x.rid===e.target.value); $('#lf').dataset.plan = o.plan && e.target.value===rid ? o.plan : pl?pl.id:''; };
 }
 const ACT={sedentary:['Sedentary (desk, little exercise)',1.4],light:['Lightly active',1.55],moderate:['Moderately active',1.7],active:['Very active',1.85],athlete:['Athlete / heavy work',2.05]};
 function stageOf(age,preg){ return age<4?'toddler':age<11?'child':age<18?'teen':preg?'pregnancy':'adult'; }
@@ -146,4 +152,17 @@ function openMember(id){
   kc.oninput=()=>{ manual=true; upd(); }; f.oninput=e=>{ if(e.target!==kc) upd(); }; f.onchange=upd; upd();
   f.dataset.manual='';
   kc.addEventListener('input',()=>f.dataset.manual='1');
+}
+
+// planned (from the meal plan) next to confirmed (logged) nutrition for one person
+function plannedRows(m,i,key){
+  if(typeof plannedIntake!=='function') return ''; const P=plannedIntake(m,key); if(!P.kcal) return `<p class="by" style="margin:8px 0 0">Nothing planned for this day.</p>`;
+  const r=(l,f,u)=>{ const p=P[f], c=i[f]; return `<div class="row pvc"><span>${l}</span><span class="track two"><span class="pl" style="width:${Math.min(100,100*p/Math.max(p,c,1))}%"></span><span style="width:${Math.min(100,100*c/Math.max(p,c,1))}%"></span></span><span class="n">${Math.round(c)} / ${Math.round(p)}${u}</span></div>`; };
+  return `<h4>Confirmed vs planned</h4>${r('Energy','kcal',' kcal')}${r('Protein','prot',' g')}${r('Carbs','carb',' g')}${r('Fat','fat',' g')}${r('Fibre','fib',' g')}
+   <p class="by" style="margin:4px 0 0"><span class="lg pl"></span>planned <span class="lg"></span>confirmed so far</p>`;
+}
+function habitProgressHTML(){
+  if(typeof HAB!=='function') return ''; const H=HAB(); if(!H.goals.length) return `<h4>Habits</h4><p class="by" style="margin:0">No habit goal yet. Start one in the weekly planning on the Today screen.</p>`;
+  const wk=wkKey(ui.day);
+  return `<h4>Habit progress · this week</h4>${H.goals.map(g=>{ const d=goalDays(g,wk), st=HABITS[g.key].steps; return `<div class="hab"><div><b>${esc(goalText(g)[0])}</b><small>${esc(HABITS[g.key].name)} · step ${Math.min(g.step+1,st.length)} of ${st.length} · ${d}/${needDays()} days</small></div>${dots(g,wk)}</div>`; }).join('')}`;
 }

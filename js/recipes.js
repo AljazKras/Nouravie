@@ -27,7 +27,7 @@ function renderGrid(){
     return `<article class="card" data-r="${esc(r.id)}" tabindex="0">${thumb(r)}<div class="cbody"><h3>${esc(r.title)}</h3>
     <div class="meta"><span>${r.mins} min</span><span>${Math.round(s.totals.kcal/r.servings)} kcal / serving</span><span>${esc(r.cat)}</span></div>
     <div class="ingp">${r.items.filter(i=>i.id!=='salt').map(i=>esc(ING[i.id].name.split(',')[0])).join(' · ')}</div>
-    <div class="foot"><span class="by">${authorChip(r)}</span><span style="display:flex;gap:4px"><button class="bk" data-addall="${esc(r.id)}" aria-label="Add ingredients to basket">${ICON_BASK}</button><button class="like ${mine.includes(r.id)?'on':''}" data-like="${esc(r.id)}" aria-label="Like">${ICON_HEART}${likeCount(r.id)}</button></span></div></div></article>`; }).join('')
+    <div class="foot"><span class="by">${authorChip(r)}</span><span style="display:flex;gap:4px"><button class="bk" data-addall="${esc(r.id)}" aria-label="Add ingredients to cart">${ICON_BASK}</button><button class="like ${mine.includes(r.id)?'on':''}" data-like="${esc(r.id)}" aria-label="Like">${ICON_HEART}${likeCount(r.id)}</button></span></div></div></article>`; }).join('')
     : `<div class="empty">${ui.cat==='Liked'?'No liked recipes yet. Tap the heart on any recipe.':ui.q?`Nothing matches “${esc(ui.q)}”. Try a single ingredient, or clear the search.`:'No recipes here yet. Post the first one.'}</div>`;
   const rn=$('#resN'); if(rn) rn.textContent = l.length ? `${l.length} recipe${l.length===1?'':'s'}${ui.q?` matching “${ui.q}”`:''}${ui.cat!=='All'&&ui.cat!=='Liked'?` in ${ui.cat}`:''}` : '';
   resolveNames();
@@ -61,8 +61,8 @@ function openRecipe(id, mult){
    <div class="acts"><button class="btn" data-log="${esc(r.id)}">Log this meal</button><button class="like ${mine.includes(r.id)?'on':''}" data-like="${esc(r.id)}" style="color:var(--cream)">${ICON_HEART}${likeCount(r.id)}</button>
    ${(r.author===uid||r.author==='me'||r.localOnly)&&r.author!=='nouravie'?`<button class="btn o" style="color:var(--cream)" data-del="${esc(r.id)}">Delete</button>`:''}</div></div></div>
    <div class="dbody"><div class="sec"><h3>Ingredients</h3><div class="srv">Servings <button data-srv="${esc(r.id)}" data-n="${Math.max(1,srv-1)}" aria-label="Fewer">−</button><b>${srv}</b><button data-srv="${esc(r.id)}" data-n="${srv+1}" aria-label="More">+</button></div>
-    <ul class="ings">${r.items.map(i=>{ const n=ING[i.id], gg=grade(n.score); return `<li><span><span class="dot" style="background:${n.color}"></span>${esc(n.name)}<span class="mini" style="background:${GC[gg]}">${Math.round(n.score)}</span></span><span class="gb"><span class="g">${Math.round(i.g*f)} g</span><button class="bk ${inBasket(i.id)?'in':''}" data-addi="${i.id}" data-g="${Math.round(i.g*f)}" aria-label="Add ${esc(n.name)} to basket">${ICON_BASK}</button></span></li>`; }).join('')}</ul>
-    <button class="btn g" style="margin-top:12px;width:100%;justify-content:center" data-addall="${esc(r.id)}" data-f="${f}">${ICON_BASK}Add all to basket</button>
+    <ul class="ings">${r.items.map(i=>{ const n=ING[i.id], gg=grade(n.score); return `<li><span><span class="dot" style="background:${n.color}"></span>${esc(n.name)}<span class="mini" style="background:${GC[gg]}">${Math.round(n.score)}</span></span><span class="gb"><span class="g">${Math.round(i.g*f)} g</span><button class="bk ${inBasket(i.id)?'in':''}" data-addi="${i.id}" data-g="${Math.round(i.g*f)}" aria-label="Add ${esc(n.name)} to cart">${ICON_BASK}</button></span></li>`; }).join('')}</ul>
+    <button class="btn g" style="margin-top:12px;width:100%;justify-content:center" data-addall="${esc(r.id)}" data-f="${f}">${ICON_BASK}Add all to cart</button>
     <h3 style="margin-top:22px">Steps</h3><ol class="steps">${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>No steps added.</li>'}</ol></div>
    <div class="sec"><div class="score"><div class="sbig"><i style="background:${GC[g]}">${g}</i><div><b>${Math.round(s.R)}</b> / 100<div class="by">Recipe nutrition score</div></div></div>
     <div class="row"><span>Ingredients Q</span><span class="track"><span style="width:${s.Q}%"></span></span><span class="n">${Math.round(s.Q)}</span></div>
@@ -99,7 +99,7 @@ function openPost(){
    <label>Video or photo (optional)<input name="media" type="file" accept="video/*,image/*"></label>
    <p class="by" id="mediaNote" style="margin:-8px 0 0"></p>
    <div class="acts"><button class="btn" type="submit">Publish recipe</button><button class="btn o" type="button" data-close>Cancel</button></div></form>`);
-  $('#mediaNote').textContent = assets ? 'Videos up to 20 MB appear in the Reels tab.' : 'Uploads are kept on this device only for this visit.';
+  $('#mediaNote').textContent = assets ? 'Videos up to 20 MB play on the recipe page.' : 'Uploads are kept on this device only for this visit.';
   drawRows();
 }
 function drawRows(){
